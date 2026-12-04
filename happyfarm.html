@@ -1,0 +1,3724 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Nông Trại Vui Vẻ</title>
+<style>
+  :root {
+    --wood-dark: #6b3817;
+    --wood-mid: #8b4c21;
+    --wood-light: #c8894c;
+    --cream-bg: #fffaf0;
+    --cream-card: #fffdf7;
+    --cream-border: #e5cfa8;
+    --green-btn: #4ca94f;
+    --green-btn-dark: #38883b;
+    --amber-btn: #f59e0b;
+    --blue-head: #1f74d8;
+    --text-dark: #3b2412;
+    --text-muted: #785b42;
+    --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.28);
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1a2d18; color: var(--text-dark);
+  }
+  #game-wrap {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  #gameCanvas {
+    display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none;
+  }
+
+  /* ===== TOP LEFT HUD ===== */
+  .hud-top-left {
+    position: absolute; top: 10px; left: 10px; z-index: 20;
+    display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  }
+  .hud-top-left > * { pointer-events: auto; }
+
+  .profile-card {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    border-radius: 14px; padding: 6px 12px 6px 8px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    min-width: 245px;
+  }
+  .avatar-box {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: linear-gradient(135deg, #fde68a, #f59e0b);
+    border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; flex-shrink: 0;
+  }
+  .profile-info { flex: 1; min-width: 0; }
+  .profile-name-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .profile-name {
+    font-weight: 800; font-size: 13.5px; color: #1f2937;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .exp-row {
+    display: flex; align-items: center; gap: 6px; margin: 3px 0;
+  }
+  .exp-bar {
+    position: relative; flex: 1; height: 14px; border-radius: 7px;
+    background: rgba(30, 58, 138, 0.25); overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.65);
+  }
+  .exp-fill {
+    height: 100%; background: linear-gradient(90deg, #38bdf8, #2563eb);
+    border-radius: 7px; transition: width 0.35s ease;
+  }
+  .exp-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+  }
+  .level-badge {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(145deg, #fbbf24, #d97706);
+    border: 2px solid #fff; color: #fff; font-weight: 900; font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25); flex-shrink: 0;
+  }
+  .stats-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800;
+  }
+  .stat-gold { color: #d97706; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
+  .stat-diamond {
+    background: rgba(255,255,255,0.8); padding: 1px 7px; border-radius: 99px;
+    color: #0284c7; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;
+  }
+  .stat-land {
+    background: rgba(255,255,255,0.8); padding: 1px 7px; border-radius: 99px;
+    color: #15803d; font-size: 11px;
+  }
+
+  .controls-strip {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .pill-group {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(255,255,255,0.9); border-radius: 999px;
+    padding: 2px 4px; box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+  }
+  .pill-btn {
+    border: none; background: transparent; color: #334155; font-weight: 800;
+    font-size: 11px; padding: 3px 7px; border-radius: 999px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill-btn:hover { background: rgba(59,130,246,0.14); }
+  .pill-btn.active { background: #2563eb; color: #fff; box-shadow: 0 1px 4px rgba(37,99,235,0.4); }
+  .icon-circle-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.9);
+    background: rgba(255,255,255,0.86); cursor: pointer; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.18); transition: transform 0.12s;
+  }
+  .icon-circle-btn:hover { transform: scale(1.08); }
+  .admin-btn {
+    border: 1.5px solid #fecaca; background: linear-gradient(180deg, #ef4444, #dc2626);
+    color: #fff; font-weight: 800; font-size: 11.5px; padding: 4px 11px;
+    border-radius: 999px; cursor: pointer; box-shadow: 0 3px 10px rgba(220,38,38,0.4);
+    display: inline-flex; align-items: center; gap: 4px; transition: transform 0.12s;
+  }
+  .admin-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+  /* ===== TOP CENTER NEIGHBOR BANNER ===== */
+  .neighbor-banner {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 22; display: none; align-items: center; gap: 10px;
+    background: rgba(255, 250, 238, 0.94); backdrop-filter: blur(10px);
+    border: 2px solid #e7c894; border-radius: 16px; padding: 6px 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25); max-width: calc(100vw - 560px);
+  }
+  .neighbor-banner.show { display: flex; }
+  .nb-avatar {
+    width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 22px; border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15); flex-shrink: 0;
+  }
+  .nb-meta { min-width: 0; }
+  .nb-title { font-weight: 800; font-size: 13px; color: #3b2412; white-space: nowrap; }
+  .nb-sub { font-size: 11px; color: #92400e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+  .nb-nav-btn {
+    width: 26px; height: 26px; border-radius: 8px; border: 1px solid #d6b98c;
+    background: #fff; cursor: pointer; font-weight: 800; color: #2563eb;
+  }
+  .nb-home-btn {
+    border: none; background: linear-gradient(180deg, #4ca94f, #368039);
+    color: #fff; font-weight: 800; font-size: 12px; padding: 6px 12px;
+    border-radius: 10px; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(54,128,57,0.4);
+  }
+
+  /* ===== TOP RIGHT HUD ===== */
+  .hud-top-right {
+    position: absolute; top: 10px; right: 10px; z-index: 20;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .nav-tile {
+    position: relative; width: 56px; height: 56px; border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.85); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; color: #fff; font-weight: 800; font-size: 10px;
+    box-shadow: 0 5px 14px rgba(0,0,0,0.28); transition: transform 0.14s, filter 0.14s;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  }
+  .nav-tile:hover { transform: translateY(-2px) scale(1.04); filter: brightness(1.07); }
+  .nav-tile .emoji { font-size: 22px; line-height: 1; }
+  .nav-tile.gift { background: linear-gradient(180deg, #ec4899, #be185d); }
+  .nav-tile.quest { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+  .nav-tile.neighbor { background: linear-gradient(180deg, #f59e0b, #d97706); }
+  .nav-tile.barn { background: linear-gradient(180deg, #92400e, #5c2808); }
+  .nav-tile.shop { background: linear-gradient(180deg, #dc2626, #991b1b); }
+  .nav-tile.decor { background: linear-gradient(180deg, #0ea5e9, #0369a1); }
+  .badge {
+    position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px;
+    padding: 0 5px; border-radius: 99px; background: #ef4444; color: #fff;
+    font-size: 10px; font-weight: 900; border: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+  }
+  .badge.green { background: #16a34a; }
+  .badge.amber { background: #d97706; }
+
+  /* ===== BOTTOM TOOLBAR ===== */
+  .bottom-dock {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 20; display: flex; align-items: center; gap: 6px;
+    background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 2px solid rgba(255, 255, 255, 0.9); border-radius: 999px;
+    padding: 6px 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.32);
+  }
+  .tool-btn {
+    position: relative; width: 48px; height: 48px; border-radius: 50%;
+    border: 2.5px solid #fff; background: linear-gradient(180deg, #f8fafc, #dbeafe);
+    cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; font-size: 22px; transition: transform 0.14s, box-shadow 0.14s;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+  }
+  .tool-btn:hover { transform: translateY(-4px) scale(1.08); }
+  .tool-btn.active {
+    background: linear-gradient(180deg, #fef08a, #f59e0b);
+    border-color: #fff; transform: translateY(-5px) scale(1.1);
+    box-shadow: 0 6px 16px rgba(245,158,11,0.55);
+  }
+  .tool-label {
+    position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%);
+    background: #15803d; color: #fff; font-size: 9.5px; font-weight: 800;
+    padding: 1px 6px; border-radius: 99px; white-space: nowrap;
+    border: 1px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    max-width: 78px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tool-label.red { background: #dc2626; }
+  .tool-label.blue { background: #2563eb; }
+  .tool-label.amber { background: #d97706; }
+
+  /* ===== BOTTOM RIGHT POND PILL ===== */
+  .pond-pill {
+    position: absolute; bottom: 14px; right: 14px; z-index: 20;
+    background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px);
+    color: #e0f2fe; border: 1.5px solid rgba(125, 211, 252, 0.55);
+    border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35); transition: transform 0.14s;
+  }
+  .pond-pill:hover { transform: scale(1.04); background: rgba(15, 23, 42, 0.92); }
+  .pond-ready { color: #fde047; }
+
+  /* ===== RIGHT DRAWER (ADMIN THEME STUDIO & NEIGHBORS) ===== */
+  .right-drawer {
+    position: absolute; top: 74px; right: 10px; bottom: 54px; width: 295px;
+    z-index: 25; display: none; flex-direction: column;
+    background: var(--cream-bg); border-radius: 16px;
+    border: 2px solid #e7c894; box-shadow: var(--shadow-soft); overflow: hidden;
+  }
+  .right-drawer.open { display: flex; }
+  .drawer-header {
+    padding: 10px 12px; color: #fff; font-weight: 800; font-size: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .drawer-header.blue { background: linear-gradient(180deg, #2b85f0, #175cb8); }
+  .drawer-header.orange { background: linear-gradient(180deg, #f97316, #c2410c); }
+  .drawer-close {
+    width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.7);
+    background: #ef4444; color: #fff; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .drawer-body {
+    flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .drawer-footer {
+    padding: 8px 10px; border-top: 1px solid var(--cream-border);
+    background: #fdf4e3; display: flex; gap: 6px; align-items: center;
+  }
+
+  /* Admin studio specific */
+  .studio-tip {
+    font-size: 11px; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe;
+    border-radius: 8px; padding: 6px 8px; line-height: 1.35;
+  }
+  .studio-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+  }
+  .studio-tab {
+    border: 1px solid #d8c3a5; background: #fff; border-radius: 8px;
+    padding: 5px 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+    text-align: center; color: #4a3525;
+  }
+  .studio-tab.active { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+  .studio-box {
+    background: #fff; border: 1px solid #e7d7bd; border-radius: 10px; padding: 8px;
+  }
+  .studio-box-title {
+    font-size: 11.5px; font-weight: 800; color: #5c3a1e; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip-btn {
+    border: 1px solid #d6c5ad; background: #fffdf8; border-radius: 8px;
+    padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; color: #3b2412;
+  }
+  .chip-btn:hover { background: #fef3c7; }
+  .chip-btn.active { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+  .check-row {
+    display: flex; align-items: flex-start; gap: 6px; font-size: 11.5px;
+    color: #3b2412; cursor: pointer; margin-top: 4px;
+  }
+  .studio-btn {
+    flex: 1; border: none; border-radius: 9px; padding: 7px 8px; font-weight: 800;
+    font-size: 11.5px; cursor: pointer; color: #fff;
+  }
+  .studio-btn.green { background: linear-gradient(180deg, #4ca94f, #368039); }
+  .studio-btn.amber { background: linear-gradient(180deg, #fbbf24, #d97706); color: #3b2412; }
+  .studio-btn.blue { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+  .studio-btn.red { background: #ef4444; flex: 0 0 32px; }
+
+  /* Neighbors list specific */
+  .sub-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sub-tab {
+    border: 1px solid #e5cfa8; background: #fff; border-radius: 10px;
+    padding: 6px; font-size: 12px; font-weight: 800; cursor: pointer; color: #6b4c32;
+  }
+  .sub-tab.active { background: linear-gradient(180deg, #f59e0b, #d97706); color: #fff; border-color: #b45309; }
+  .neighbor-card {
+    display: flex; align-items: center; gap: 8px; background: #fff;
+    border: 1.5px solid #ead8bc; border-radius: 12px; padding: 7px 8px;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .neighbor-card:hover { border-color: #f59e0b; background: #fffbeb; transform: translateX(-2px); }
+  .neighbor-card.visiting { border-color: #16a34a; background: #f0fdf4; }
+  .nb-lv {
+    background: #6b3817; color: #fde68a; font-size: 10px; font-weight: 800;
+    padding: 2px 6px; border-radius: 6px; flex-shrink: 0;
+  }
+  .nb-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .nb-tag {
+    font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 5px;
+    background: #dcfce7; color: #166534;
+  }
+  .nb-tag.water { background: #e0f2fe; color: #0369a1; }
+  .nb-tag.dog { background: #fee2e2; color: #b91c1c; }
+  .nb-tag.sick { background: #fef3c7; color: #b45309; }
+
+  /* ===== MODAL OVERLAY (SHOP, QUESTS, GIFTS, BARN) ===== */
+  .modal-backdrop {
+    position: absolute; inset: 0; z-index: 40;
+    background: rgba(15, 23, 42, 0.56); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: min(880px, 96vw); max-height: 88vh;
+    background: var(--cream-bg); border-radius: 18px;
+    border: 3px solid var(--wood-light); box-shadow: 0 20px 55px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: popIn 0.18s ease-out;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.94); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-header {
+    background: linear-gradient(180deg, #8c4b1e, #663310);
+    color: #fff; padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; font-size: 16px; font-weight: 800;
+    border-bottom: 2px solid #b5773c;
+  }
+  .modal-close {
+    width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff;
+    background: #dc2626; color: #fff; font-size: 15px; font-weight: 900;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .modal-tabs {
+    display: flex; gap: 6px; padding: 10px 14px 0; background: #f7ecd6;
+    border-bottom: 2px solid #e5cfa8; overflow-x: auto;
+  }
+  .modal-tab {
+    border: 1.5px solid #dec69f; border-bottom: none; background: #efe0c1;
+    color: #6b4322; font-weight: 800; font-size: 12.5px; padding: 8px 14px;
+    border-radius: 10px 10px 0 0; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .modal-tab.active {
+    background: var(--cream-bg); color: #3b2412; position: relative; top: 2px;
+    border-color: #d6b683; padding-bottom: 10px;
+  }
+  .modal-content {
+    flex: 1; overflow-y: auto; padding: 14px;
+  }
+  .modal-footer {
+    padding: 10px 16px; background: #f8eedb; border-top: 1.5px solid #e5cfa8;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-weight: 800; font-size: 13px; color: #5c3a1e;
+  }
+  .btn-green {
+    border: none; background: linear-gradient(180deg, #52b755, #398e3c);
+    color: #fff; font-weight: 800; font-size: 12.5px; padding: 7px 14px;
+    border-radius: 9px; cursor: pointer; box-shadow: 0 2px 6px rgba(57,142,60,0.35);
+    transition: filter 0.12s, transform 0.1s;
+  }
+  .btn-green:hover { filter: brightness(1.07); }
+  .btn-green:active { transform: scale(0.97); }
+  .btn-green:disabled { background: #cbd5e1; color: #64748b; box-shadow: none; cursor: not-allowed; }
+  .btn-amber {
+    border: none; background: linear-gradient(180deg, #fbbf24, #d97706);
+    color: #3b2412; font-weight: 800; font-size: 12px; padding: 6px 12px;
+    border-radius: 8px; cursor: pointer;
+  }
+  .btn-outline {
+    border: 1.5px solid #d6b98c; background: #fff; color: #5c3a1e;
+    font-weight: 700; font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  }
+
+  /* Shop Grids */
+  .shop-search-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .shop-search {
+    flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 10px;
+    border: 1.5px solid #d6b98c; background: #fff; font-size: 13px; outline: none;
+  }
+  .shop-search:focus { border-color: #4ca94f; }
+  .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .filter-pill {
+    border: 1.5px solid #e2cca6; background: #fff; border-radius: 99px;
+    padding: 4px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer; color: #5c3a1e;
+  }
+  .filter-pill.active { background: #4ca94f; color: #fff; border-color: #38883b; }
+
+  .card-grid-4 {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px;
+  }
+  .item-card {
+    position: relative; background: var(--cream-card); border: 1.5px solid #e8d5b5;
+    border-radius: 12px; padding: 10px; display: flex; flex-direction: column;
+    align-items: center; text-align: center; gap: 4px;
+    box-shadow: 0 2px 6px rgba(107,56,23,0.06);
+  }
+  .item-card.red-soil { border-color: #f87171; background: #fff5f5; }
+  .lv-tag {
+    position: absolute; top: 7px; right: 7px; background: #5c2d0c; color: #fde68a;
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+  }
+  .item-art { font-size: 38px; line-height: 1.1; margin: 4px 0 2px; }
+  .item-title { font-weight: 800; font-size: 13.5px; color: #3b2412; }
+  .item-meta { font-size: 11px; color: var(--text-muted); line-height: 1.38; }
+  .item-card .btn-green { width: 100%; margin-top: auto; padding: 6px 8px; }
+
+  /* Pond slots strip */
+  .pond-strip {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+    gap: 8px; margin: 10px 0 14px;
+  }
+  .pond-slot-card {
+    background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px;
+    padding: 8px; text-align: center; display: flex; flex-direction: column; gap: 4px;
+  }
+
+  /* Quests */
+  .quest-banner {
+    background: linear-gradient(90deg, #7c2d12, #9a3412); color: #fff;
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .quest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+  .quest-card {
+    background: #fff; border: 1.5px solid #e8d5b5; border-radius: 12px; padding: 11px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .quest-top { display: flex; align-items: center; gap: 10px; }
+  .quest-icon {
+    width: 42px; height: 42px; border-radius: 50%; background: #fef3c7;
+    border: 2px solid #f59e0b; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .quest-cat {
+    display: inline-block; background: #92400e; color: #fef3c7; font-size: 10px;
+    font-weight: 800; padding: 1px 6px; border-radius: 5px; margin-right: 4px;
+  }
+  .progress-bar {
+    height: 12px; background: #e2e8f0; border-radius: 99px; overflow: hidden; position: relative;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, #4ade80, #16a34a); transition: width 0.3s;
+  }
+  .progress-label {
+    position: absolute; inset: 0; font-size: 9.5px; font-weight: 800; color: #1e293b;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .quest-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  /* Gifts / Check-in / Wheel */
+  .checkin-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 9px;
+  }
+  .day-card {
+    background: #fff; border: 1.5px solid #e8d5b5; border-radius: 12px;
+    padding: 10px 8px; text-align: center; display: flex; flex-direction: column;
+    align-items: center; gap: 5px; cursor: pointer;
+  }
+  .day-card.day7 {
+    grid-column: span 2; background: linear-gradient(135deg, #fef9c3, #fde68a);
+    border: 2px solid #f59e0b;
+  }
+  .day-card.claimed { opacity: 0.72; background: #f0fdf4; border-color: #86efac; }
+  .day-card.today { border: 2px solid #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,0.2); }
+  .day-pill {
+    background: #78350f; color: #fff; font-size: 10.5px; font-weight: 800;
+    padding: 2px 9px; border-radius: 99px;
+  }
+  .wheel-layout {
+    display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  .wheel-wrap { position: relative; width: 280px; height: 280px; }
+  .wheel-pointer {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 12px solid transparent;
+    border-right: 12px solid transparent; border-top: 22px solid #dc2626;
+    z-index: 3; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+  }
+
+  /* Quick Seed Picker Popover */
+  .seed-popover {
+    position: absolute; bottom: 76px; left: 50%; transform: translateX(-50%);
+    z-index: 30; background: rgba(255, 250, 240, 0.96); backdrop-filter: blur(10px);
+    border: 2px solid #d6b683; border-radius: 14px; padding: 10px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.32); display: none;
+    width: min(460px, 92vw); max-height: 220px; overflow-y: auto;
+  }
+  .seed-popover.open { display: block; }
+  .seed-pop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+  .seed-pop-item {
+    border: 1.5px solid #e5cfa8; background: #fff; border-radius: 10px; padding: 6px;
+    text-align: center; cursor: pointer; font-size: 11px; font-weight: 700;
+  }
+  .seed-pop-item.active { border-color: #16a34a; background: #dcfce7; }
+
+  /* Floating Tooltip & Toast */
+  #hoverTooltip {
+    position: absolute; z-index: 35; pointer-events: none; display: none;
+    background: rgba(15, 23, 42, 0.9); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 10px; padding: 7px 10px; font-size: 11.5px; line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35); max-width: 230px;
+  }
+  #toastContainer {
+    position: absolute; top: 76px; left: 50%; transform: translateX(-50%);
+    z-index: 50; display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  }
+  .toast {
+    background: rgba(20, 32, 24, 0.9); color: #fff; padding: 8px 16px;
+    border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    border: 1.5px solid rgba(255,255,255,0.25); box-shadow: 0 6px 20px rgba(0,0,0,0.32);
+    animation: fadeSlide 0.2s ease-out; white-space: nowrap;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive adjustments for smaller viewports */
+  @media (max-width: 820px) {
+    .profile-card { min-width: 205px; padding: 5px 8px; }
+    .nav-tile { width: 46px; height: 46px; font-size: 9px; }
+    .nav-tile .emoji { font-size: 18px; }
+    .tool-btn { width: 42px; height: 42px; font-size: 19px; }
+    .right-drawer { width: 265px; }
+    .neighbor-banner { top: 68px; max-width: 94vw; }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- TOP LEFT HUD -->
+  <div class="hud-top-left">
+    <div class="profile-card">
+      <div class="avatar-box" title="Nông Dân Vui Vẻ">🧑‍🌾</div>
+      <div class="profile-info">
+        <div class="profile-name-row">
+          <span class="profile-name" id="playerName">Nông Dân Vui Vẻ</span>
+          <div class="level-badge" id="playerLevel">50</div>
+        </div>
+        <div class="exp-row">
+          <div class="exp-bar">
+            <div class="exp-fill" id="expFill" style="width:96%"></div>
+            <div class="exp-text" id="expText">255.977 / 265.200</div>
+          </div>
+        </div>
+        <div class="stats-row">
+          <span class="stat-gold">🪙 <span id="goldText">1.150.965</span></span>
+          <span class="stat-diamond">💎 <span id="diamondText">200</span></span>
+          <span class="stat-land" id="landText">18/18 ô</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-strip">
+      <button class="icon-circle-btn" id="btnSound" title="Bật / Tắt âm thanh">🔊</button>
+      <div class="pill-group" id="speedGroup">
+        <button class="pill-btn active" data-speed="1">1x</button>
+        <button class="pill-btn" data-speed="20">20x</button>
+        <button class="pill-btn" data-speed="120">120x</button>
+        <button class="pill-btn" data-speed="600">600x</button>
+      </div>
+      <div class="pill-group">
+        <button class="pill-btn" id="btnZoomOut" title="Thu nhỏ">−</button>
+        <button class="pill-btn" id="btnZoomReset" title="Mặc định">1:1</button>
+        <button class="pill-btn" id="btnZoomIn" title="Phóng to">+</button>
+      </div>
+      <div class="pill-group">
+        <button class="pill-btn" id="btnQuickTime" title="Đổi Ngày / Đêm">🌙</button>
+        <button class="pill-btn" id="btnQuickSeason" title="Đổi Mùa">🌸</button>
+      </div>
+      <button class="admin-btn" id="btnAdmin">⚙️ Admin</button>
+    </div>
+  </div>
+
+  <!-- TOP CENTER NEIGHBOR BANNER -->
+  <div class="neighbor-banner" id="neighborBanner">
+    <div class="nb-avatar" id="nbBannerAvatar">🍓</div>
+    <div class="nb-meta">
+      <div class="nb-title" id="nbBannerTitle">Đang thăm: Kẹo Mút Vị Dâu (Lv.18) · 14/18 ô</div>
+      <div class="nb-sub" id="nbBannerSub">🐕 Có chó canh vườn — cẩn thận khi hái trộm hoặc dùng xương chọc chó!</div>
+    </div>
+    <button class="nb-nav-btn" id="btnPrevNeighbor" title="Hàng xóm trước">←</button>
+    <button class="nb-nav-btn" id="btnNextNeighbor" title="Hàng xóm tiếp">→</button>
+    <button class="nb-home-btn" id="btnGoHome">🏠 Về nhà mình</button>
+  </div>
+
+  <!-- TOP RIGHT HUD -->
+  <div class="hud-top-right">
+    <button class="nav-tile gift" id="btnGifts">
+      <span class="emoji">🎁</span><span>Quà &amp; Quay</span>
+      <span class="badge amber" id="badgeGifts">33</span>
+    </button>
+    <button class="nav-tile quest" id="btnQuests">
+      <span class="emoji">📋</span><span>Nhiệm vụ</span>
+      <span class="badge" id="badgeQuests">3</span>
+    </button>
+    <button class="nav-tile neighbor" id="btnNeighbors">
+      <span class="emoji">👥</span><span>Hàng xóm</span>
+      <span class="badge green" id="badgeNeighbors">3</span>
+    </button>
+    <button class="nav-tile barn" id="btnBarn">
+      <span class="emoji">🏚️</span><span>Kho</span>
+      <span class="badge" id="badgeBarn">897</span>
+    </button>
+    <button class="nav-tile shop" id="btnShop">
+      <span class="emoji">🏪</span><span>SHOP</span>
+    </button>
+    <button class="nav-tile decor" id="btnDecor" title="Admin Theme Studio">
+      <span class="emoji">🎨</span><span>Trang trí</span>
+    </button>
+  </div>
+
+  <!-- QUICK SEED POPOVER -->
+  <div class="seed-popover" id="seedPopover">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:12.5px;color:#5c3a1e;">🌱 Chọn hạt giống đang có trong túi</strong>
+      <button class="btn-outline" id="btnOpenShopFromSeed" style="font-size:11px;padding:3px 8px;">+ Mua thêm</button>
+    </div>
+    <div class="seed-pop-grid" id="seedPopGrid"></div>
+  </div>
+
+  <!-- BOTTOM FLOATING TOOLBAR -->
+  <div class="bottom-dock" id="bottomDock"></div>
+
+  <!-- BOTTOM RIGHT POND PILL -->
+  <button class="pond-pill" id="pondPill">
+    🐟 <span id="pondPillText">Hồ Cá (6/6) · ✨ 6 thu!</span>
+  </button>
+
+  <!-- RIGHT DRAWER: ADMIN THEME STUDIO -->
+  <div class="right-drawer" id="studioDrawer">
+    <div class="drawer-header blue">
+      <span>🎨 Admin Theme Studio</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="pill-btn" id="btnStudioPreview" style="background:rgba(255,255,255,0.22);color:#fff;">👁 Xem trước</button>
+        <button class="drawer-close" id="btnCloseStudio">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="studioBody">
+      <div class="studio-tip">💡 Kéo trực tiếp Nhà, Chuồng, Đất, Hồ trên bản đồ để dời vị trí khi mở bảng này!</div>
+      <div class="studio-tabs" id="studioTabs">
+        <button class="studio-tab active" data-stab="bg">🌄 Nền</button>
+        <button class="studio-tab" data-stab="layer">📑 Lớp</button>
+        <button class="studio-tab" data-stab="soil">🟫 Đất</button>
+        <button class="studio-tab" data-stab="pen">🐑 Chuồng</button>
+        <button class="studio-tab" data-stab="pond">🐟 Hồ</button>
+        <button class="studio-tab" data-stab="house">🛖 Nhà</button>
+        <button class="studio-tab" data-stab="dog">🐕 Chó</button>
+        <button class="studio-tab" data-stab="cheat">⚡ Admin</button>
+      </div>
+      <div id="studioTabContent"></div>
+    </div>
+    <div class="drawer-footer">
+      <button class="studio-btn green" id="btnSaveTheme">💾 Lưu</button>
+      <button class="studio-btn amber" id="btnExportTheme">⬇ Xuất Theme</button>
+      <button class="studio-btn blue" id="btnImportTheme">⬆ Nạp</button>
+      <button class="studio-btn red" id="btnResetTheme" title="Khôi phục mặc định">↺</button>
+      <input type="file" id="themeFileInput" accept=".json" style="display:none;" />
+    </div>
+  </div>
+
+  <!-- RIGHT DRAWER: NEIGHBORS -->
+  <div class="right-drawer" id="neighborsDrawer">
+    <div class="drawer-header orange">
+      <span>👥 Hàng Xóm Nông Trại</span>
+      <button class="drawer-close" id="btnCloseNeighbors">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="sub-tabs">
+        <button class="sub-tab active" id="nbTabList">Danh sách (10)</button>
+        <button class="sub-tab" id="nbTabLog">📜 Nhật ký</button>
+      </div>
+      <button class="btn-green" id="btnReturnHomeFromDrawer" style="display:none;width:100%;">🏡 Quay về nông trại của mình</button>
+      <div id="neighborsContent" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+  </div>
+
+  <!-- GENERIC MODAL (SHOP / QUESTS / GIFTS / BARN) -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="modalTitle">Cửa Hàng Nông Trại</span>
+        <button class="modal-close" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-tabs" id="modalTabs"></div>
+      <div class="modal-content" id="modalContent"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <div id="hoverTooltip"></div>
+  <div id="toastContainer"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== AUDIO ENGINE (Web Audio API) ====================
+  const AudioFX = {
+    ctx: null,
+    enabled: true,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+      if (!this.enabled) return;
+      try {
+        this.init();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur);
+      } catch (e) {}
+    },
+    play(name) {
+      if (!this.enabled) return;
+      if (name === 'click') this.tone(520, 0.06, 'triangle', 0.06);
+      else if (name === 'plant') { this.tone(330, 0.08, 'sine', 0.08); this.tone(495, 0.1, 'sine', 0.07, 0.05); }
+      else if (name === 'water') { this.tone(600, 0.07, 'sine', 0.06); this.tone(760, 0.09, 'sine', 0.05, 0.06); }
+      else if (name === 'harvest') {
+        this.tone(523, 0.09, 'triangle', 0.08);
+        this.tone(659, 0.09, 'triangle', 0.08, 0.06);
+        this.tone(784, 0.14, 'triangle', 0.09, 0.12);
+      }
+      else if (name === 'coin') {
+        this.tone(988, 0.08, 'sine', 0.08);
+        this.tone(1319, 0.16, 'sine', 0.08, 0.07);
+      }
+      else if (name === 'bark') {
+        this.tone(240, 0.09, 'sawtooth', 0.08);
+        this.tone(190, 0.12, 'sawtooth', 0.07, 0.1);
+      }
+      else if (name === 'fanfare') {
+        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.08, i * 0.08));
+      }
+      else if (name === 'error') { this.tone(200, 0.14, 'sawtooth', 0.06); }
+    }
+  };
+
+  // ==================== CATALOGS ====================
+  const CROPS = [
+    { id: 'co', name: 'Cỏ', lv: 0, time: 180, exp: 10, yieldAmt: 25, price: 80, sell: 6, icon: '🌿', color: '#4ade80', type: 'grass', redSoil: false },
+    { id: 'cucai', name: 'Củ cải', lv: 0, time: 300, exp: 15, yieldAmt: 16, price: 125, sell: 17, icon: '🥬', color: '#f8fafc', type: 'root', redSoil: false },
+    { id: 'carot', name: 'Cà rốt', lv: 0, time: 600, exp: 18, yieldAmt: 17, price: 163, sell: 21, icon: '🥕', color: '#fb923c', type: 'root', redSoil: false },
+    { id: 'caynoel', name: 'Cây Noel', lv: 0, time: 900, exp: 14, yieldAmt: 16, price: 163, sell: 20, icon: '🎄', color: '#16a34a', type: 'tree', redSoil: false },
+    { id: 'hanh', name: 'Hành', lv: 1, time: 1200, exp: 15, yieldAmt: 17, price: 125, sell: 19, icon: '🧅', color: '#86efac', type: 'stalk', redSoil: false },
+    { id: 'bapcai', name: 'Bắp cải', lv: 1, time: 1200, exp: 19, yieldAmt: 17, price: 168, sell: 22, icon: '🥗', color: '#4ade80', type: 'bush', redSoil: false },
+    { id: 'toi', name: 'Tỏi', lv: 1, time: 1200, exp: 19, yieldAmt: 17, price: 169, sell: 22, icon: '🧄', color: '#e2e8f0', type: 'stalk', redSoil: false },
+    { id: 'luanuoc', name: 'Lúa nước', lv: 2, time: 1800, exp: 19, yieldAmt: 18, price: 168, sell: 21, icon: '🌾', color: '#facc15', type: 'grain', redSoil: false },
+    { id: 'luami', name: 'Lúa mì', lv: 2, time: 1800, exp: 19, yieldAmt: 18, price: 168, sell: 21, icon: '🌾', color: '#eab308', type: 'grain', redSoil: false },
+    { id: 'amnhac', name: 'Âm nhạc', lv: 3, time: 2400, exp: 22, yieldAmt: 10, price: 30, sell: 200, icon: '🎵', color: '#ec4899', type: 'flower', redSoil: false },
+    { id: 'gung', name: 'Gừng', lv: 3, time: 2400, exp: 15, yieldAmt: 17, price: 125, sell: 20, icon: '🫚', color: '#d97706', type: 'root', redSoil: false },
+    { id: 'bap', name: 'Bắp', lv: 3, time: 2400, exp: 19, yieldAmt: 17, price: 175, sell: 23, icon: '🌽', color: '#facc15', type: 'stalk', redSoil: false },
+    { id: 'cucvantho', name: 'Cúc Vạn Thọ', lv: 6, time: 3000, exp: 28, yieldAmt: 18, price: 240, sell: 32, icon: '🌼', color: '#f97316', type: 'marigold', redSoil: false },
+    { id: 'nhotim', name: 'Nho Tím', lv: 8, time: 3600, exp: 34, yieldAmt: 20, price: 320, sell: 42, icon: '🍇', color: '#9333ea', type: 'grape', redSoil: false },
+    { id: 'dautay', name: 'Dâu Tây', lv: 10, time: 4200, exp: 40, yieldAmt: 19, price: 380, sell: 52, icon: '🍓', color: '#ef4444', type: 'bush', redSoil: false },
+    { id: 'hoahong', name: 'Hoa Hồng Đỏ', lv: 16, time: 5400, exp: 55, yieldAmt: 20, price: 520, sell: 78, icon: '🌹', color: '#e11d48', type: 'flower', redSoil: true },
+    { id: 'saurieng', name: 'Sầu Riêng', lv: 22, time: 7200, exp: 75, yieldAmt: 16, price: 780, sell: 135, icon: '🍈', color: '#84cc16', type: 'tree', redSoil: true },
+    { id: 'daotien', name: 'Đào Tiên', lv: 30, time: 9600, exp: 110, yieldAmt: 18, price: 1200, sell: 210, icon: '🍑', color: '#fb7185', type: 'tree', redSoil: true }
+  ];
+
+  const FISH_CATALOG = [
+    { id: 'tramco', name: 'Cá Trắm Cỏ', lv: 0, time: 720, exp: 22, buy: 180, sell: 420, color: '#64748b', accent: '#cbd5e1', icon: '🐟' },
+    { id: 'tomsu', name: 'Tôm Sú', lv: 0, time: 720, exp: 26, buy: 240, sell: 560, color: '#38bdf8', accent: '#e0f2fe', icon: '🦐' },
+    { id: 'duoigaixanh', name: 'Cá Đuôi Gai Xanh', lv: 2, time: 1500, exp: 32, buy: 380, sell: 880, color: '#2563eb', accent: '#facc15', icon: '🐠' },
+    { id: 'heden', name: 'Cá Hề Đen', lv: 3, time: 1500, exp: 36, buy: 460, sell: 1080, color: '#1e293b', accent: '#f8fafc', icon: '🐡' },
+    { id: 'duvang', name: 'Cá Đù Vàng', lv: 5, time: 3600, exp: 44, buy: 650, sell: 1520, color: '#f59e0b', accent: '#fef08a', icon: '🐠' },
+    { id: 'thienthanxanh', name: 'Cá Thiên Thần Xanh', lv: 6, time: 3600, exp: 50, buy: 820, sell: 1950, color: '#0284c7', accent: '#fde047', icon: '🐟' },
+    { id: 'cauvong', name: 'Cá Cầu Vồng', lv: 8, time: 3600, exp: 60, buy: 1100, sell: 2650, color: '#ec4899', accent: '#38bdf8', icon: '🐠' },
+    { id: 'hoangde', name: 'Cá Hoàng Đế', lv: 10, time: 7200, exp: 72, buy: 1500, sell: 3600, color: '#eab308', accent: '#ef4444', icon: '👑' },
+    { id: 'vuaxanh', name: 'Cá Vua Xanh', lv: 12, time: 7200, exp: 84, buy: 1900, sell: 4600, color: '#0ea5e9', accent: '#7dd3fc', icon: '🐳' },
+    { id: 'dailua', name: 'Cá Dải Lụa', lv: 15, time: 7200, exp: 96, buy: 2400, sell: 5800, color: '#f43f5e', accent: '#fda4af', icon: '🎏' },
+    { id: 'koi', name: 'Cá Chép Koi', lv: 18, time: 10800, exp: 115, buy: 3100, sell: 7500, color: '#ea580c', accent: '#ffffff', icon: '🎏' },
+    { id: 'rongdo', name: 'Cá Rồng Đỏ', lv: 24, time: 10800, exp: 140, buy: 4200, sell: 10200, color: '#dc2626', accent: '#fde047', icon: '🐉' },
+    { id: 'mapcon', name: 'Cá Mập Con', lv: 30, time: 14400, exp: 180, buy: 5800, sell: 14000, color: '#475569', accent: '#f1f5f9', icon: '🦈' },
+    { id: 'tienbachkim', name: 'Cá Tiên Bạch Kim', lv: 40, time: 18000, exp: 240, buy: 8500, sell: 21500, color: '#a855f7', accent: '#f5d0fe', icon: '✨' }
+  ];
+
+  const ANIMALS_CATALOG = [
+    { id: 'ga', name: 'Gà Mái Mơ', lv: 0, buy: 450, prodName: 'Trứng Gà', prodIcon: '🥚', sell: 180, time: 1200, exp: 24, icon: '🐔', bodyColor: '#fff7ed', accent: '#ef4444' },
+    { id: 'ngong', name: 'Ngỗng Trắng', lv: 2, buy: 680, prodName: 'Trứng Ngỗng', prodIcon: '🥚', sell: 290, time: 1500, exp: 32, icon: '🦢', bodyColor: '#ffffff', accent: '#f97316' },
+    { id: 'cuu', name: 'Cừu Bông', lv: 4, buy: 950, prodName: 'Lông Cừu', prodIcon: '🧶', sell: 440, time: 1800, exp: 42, icon: '🐑', bodyColor: '#f8fafc', accent: '#1e293b' },
+    { id: 'tho', name: 'Thỏ Ngọc Xanh', lv: 6, buy: 1350, prodName: 'Bông Thỏ', prodIcon: '🎀', sell: 620, time: 2100, exp: 52, icon: '🐰', bodyColor: '#bae6fd', accent: '#0284c7' },
+    { id: 'meogau', name: 'Mèo Gấu Trúc', lv: 10, buy: 1950, prodName: 'Hũ Mật Mèo', prodIcon: '🍯', sell: 920, time: 2400, exp: 68, icon: '🐱', bodyColor: '#e0f2fe', accent: '#334155' },
+    { id: 'bo', name: 'Bò Sữa Hà Lan', lv: 15, buy: 2800, prodName: 'Sữa Tươi', prodIcon: '🥛', sell: 1350, time: 3000, exp: 88, icon: '🐄', bodyColor: '#ffffff', accent: '#0f172a' }
+  ];
+
+  const DOGS_CATALOG = [
+    { id: 'choco', name: 'Chó Cỏ Làng Quê', lv: 0, buy: 500, blockRate: 55, color: '#92400e', icon: '🐕', desc: 'Trung thành, cảnh báo trộm cơ bản (55% bắt trộm).' },
+    { id: 'phuquoc', name: 'Chó Phú Quốc', lv: 8, buy: 2400, blockRate: 72, color: '#b45309', icon: '🐕‍🦺', desc: 'Nhanh nhẹn, giữ vườn cực tốt (72% bắt trộm).' },
+    { id: 'husky', name: 'Chó Husky Xám', lv: 16, buy: 6500, blockRate: 84, color: '#64748b', icon: '🐺', desc: 'Oai vệ, ngầu lòi (84% bắt trộm).' },
+    { id: 'ngao', name: 'Chó Ngao Tây Tạng', lv: 28, buy: 18000, blockRate: 95, color: '#3b2412', icon: '🦁', desc: 'Thần khuyển canh vườn (95% bắt trộm).' }
+  ];
+
+  const FERTILIZERS = [
+    { id: 'fert1', name: 'Phân Bón Thường', reduceSec: 900, price: 120, icon: '🧪', desc: 'Giảm 15 phút thời gian sinh trưởng.' },
+    { id: 'fert2', name: 'Phân Bón Cao Cấp', reduceSec: 3600, price: 420, icon: '✨', desc: 'Giảm 1 giờ thời gian sinh trưởng.' },
+    { id: 'fert3', name: 'Phân Siêu Tốc', reduceSec: 10800, price: 1100, icon: '⚡', desc: 'Giảm 3 giờ thời gian sinh trưởng.' }
+  ];
+
+  const FISH_FEEDS = [
+    { id: 'ff1', name: 'Thức ăn cá nhỏ', reduceSec: 600, price: 45, label: 'Cho ăn (-10 phút)' },
+    { id: 'ff2', name: 'Thức ăn cá vừa', reduceSec: 1800, price: 140, label: 'Cho ăn (-30 phút)' },
+    { id: 'ff3', name: 'Thức ăn cá đại bổ', reduceSec: 5400, price: 400, label: 'Cho ăn (-1 giờ 30 phút)' }
+  ];
+
+  const NEIGHBOR_TEMPLATES = [
+    { id: 'nb1', name: 'Lãng Tử Cô Đơn', lv: 15, plots: 15, avatar: '🌆', bg: '#1e293b', dog: 'phuquoc' },
+    { id: 'nb2', name: 'Hoàng Tử Bóng Đêm', lv: 12, plots: 12, avatar: '🌙', bg: '#312e81', dog: 'choco' },
+    { id: 'nb3', name: 'Pé Ngốc Hay Cười', lv: 11, plots: 12, avatar: '😊', bg: '#db2777', dog: null },
+    { id: 'nb4', name: 'Gió Vô Tình', lv: 35, plots: 18, avatar: '🍃', bg: '#0f766e', dog: 'ngao' },
+    { id: 'nb5', name: 'Sát Thủ Trái Tim', lv: 29, plots: 17, avatar: '🖤', bg: '#111827', dog: 'husky' },
+    { id: 'nb6', name: 'Cô Bé Mít Ướt', lv: 26, plots: 16, avatar: '💧', bg: '#0284c7', dog: 'phuquoc' },
+    { id: 'nb7', name: 'Cậu Bé Mùa Đông', lv: 22, plots: 15, avatar: '❄️', bg: '#3b82f6', dog: 'husky' },
+    { id: 'nb8', name: 'Nước Mắt Thiên Thần', lv: 20, plots: 15, avatar: '👼', bg: '#7c3aed', dog: 'choco' },
+    { id: 'nb9', name: 'Kẹo Mút Vị Dâu', lv: 18, plots: 14, avatar: '🍓', bg: '#e11d48', dog: 'husky' },
+    { id: 'nb10', name: 'Công Chúa Bong Bóng', lv: 14, plots: 13, avatar: '🫧', bg: '#ec4899', dog: 'choco' }
+  ];
+
+  // ==================== STATE ====================
+  const SAVE_KEY = 'nong_trai_vui_ve_h5_v1';
+
+  function makeInitialFarm() {
+    const plots = [];
+    const presetCrops = [
+      'nhotim','nhotim','nhotim','nhotim','nhotim','nhotim',
+      'carot','carot','bapcai','cucai','cucvantho','cucvantho',
+      'cucvantho','cucvantho','cucvantho','cucvantho','cucvantho','cucvantho'
+    ];
+    for (let i = 0; i < 18; i++) {
+      const cid = presetCrops[i];
+      const c = CROPS.find(x => x.id === cid);
+      const isRipe = (i < 6 || i >= 12);
+      plots.push({
+        unlocked: true,
+        redSoil: i < 6,
+        cropId: cid,
+        progress: isRipe ? c.time : Math.floor(c.time * (0.45 + (i % 3) * 0.18)),
+        watered: i % 4 !== 1,
+        weed: i === 7 || i === 10,
+        pest: i === 8,
+        stolenBy: []
+      });
+    }
+
+    const animals = [
+      { uid: 'a1', id: 'meogau', x: 0.22, y: 0.30, vx: 0.035, vy: 0.02, progress: 2400, sick: false, hungry: false },
+      { uid: 'a2', id: 'cuu', x: 0.50, y: 0.54, vx: -0.025, vy: 0.02, progress: 1800, sick: false, hungry: false },
+      { uid: 'a3', id: 'ngong', x: 0.62, y: 0.22, vx: 0.02, vy: 0.025, progress: 1500, sick: false, hungry: false },
+      { uid: 'a4', id: 'tho', x: 0.80, y: 0.74, vx: -0.03, vy: -0.02, progress: 2100, sick: false, hungry: false }
+    ];
+    const poops = [
+      { uid: 'p1', x: 0.28, y: 0.68 },
+      { uid: 'p2', x: 0.58, y: 0.76 },
+      { uid: 'p3', x: 0.74, y: 0.44 }
+    ];
+    const pond = [
+      { uid: 'f1', id: 'tramco', progress: 720, x: 0.3, y: 0.28, dir: 1 },
+      { uid: 'f2', id: 'tramco', progress: 720, x: 0.58, y: 0.38, dir: -1 },
+      { uid: 'f3', id: 'duoigaixanh', progress: 1500, x: 0.42, y: 0.55, dir: 1 },
+      { uid: 'f4', id: 'vuaxanh', progress: 7200, x: 0.70, y: 0.60, dir: -1 },
+      { uid: 'f5', id: 'dailua', progress: 7200, x: 0.35, y: 0.74, dir: 1 },
+      { uid: 'f6', id: 'hoangde', progress: 7200, x: 0.62, y: 0.80, dir: -1 }
+    ];
+
+    return { plots, animals, poops, pond, dogId: 'choco', dogDistractedUntil: 0 };
+  }
+
+  function makeNeighborFarm(tpl, idx) {
+    const plots = [];
+    const pool = ['nhotim','cucvantho','carot','dautay','luanuoc','bap','caynoel','amnhac','hoahong'];
+    for (let i = 0; i < 18; i++) {
+      const unlocked = i < tpl.plots;
+      if (!unlocked) {
+        plots.push({ unlocked: false, redSoil: false, cropId: null, progress: 0, watered: true, weed: false, pest: false, stolenCount: 0 });
+        continue;
+      }
+      const cid = pool[(i + idx * 3) % pool.length];
+      const c = CROPS.find(x => x.id === cid);
+      const ripe = (i % 5 === 0) || (idx < 3 && i === 1);
+      plots.push({
+        unlocked: true,
+        redSoil: i < 3 && tpl.lv >= 18,
+        cropId: cid,
+        progress: ripe ? c.time : Math.floor(c.time * (0.35 + ((i + idx) % 5) * 0.12)),
+        watered: (i + idx) % 4 !== 0,
+        weed: (i + idx) % 6 === 0,
+        pest: (i + idx) % 7 === 0,
+        stolenCount: 0
+      });
+    }
+    const animals = [
+      { uid: tpl.id + '_a1', id: 'ga', x: 0.3, y: 0.45, vx: 0.03, vy: 0.01, progress: 1200, sick: true, hungry: false },
+      { uid: tpl.id + '_a2', id: 'cuu', x: 0.52, y: 0.52, vx: -0.02, vy: 0.02, progress: 900, sick: false, hungry: false },
+      { uid: tpl.id + '_a3', id: 'meogau', x: 0.62, y: 0.64, vx: 0.02, vy: -0.02, progress: 2400, sick: false, hungry: false },
+      { uid: tpl.id + '_a4', id: 'ngong', x: 0.78, y: 0.48, vx: -0.02, vy: 0.01, progress: 1500, sick: idx % 2 === 0, hungry: false }
+    ];
+    const poops = [
+      { uid: tpl.id + '_p1', x: 0.38, y: 0.65 },
+      { uid: tpl.id + '_p2', x: 0.66, y: 0.58 }
+    ];
+    const pond = [
+      { uid: tpl.id + '_f1', id: 'duvang', progress: 3600, x: 0.45, y: 0.45, dir: 1 },
+      { uid: tpl.id + '_f2', id: 'heden', progress: 1500, x: 0.6, y: 0.66, dir: -1 },
+      { uid: tpl.id + '_f3', id: 'tramco', progress: 300, x: 0.35, y: 0.72, dir: 1 },
+      { uid: tpl.id + '_f4', id: 'cauvong', progress: 3600, x: 0.55, y: 0.30, dir: -1 }
+    ];
+    return {
+      ...tpl,
+      plots, animals, poops, pond,
+      dogId: tpl.dog,
+      dogDistractedUntil: 0
+    };
+  }
+
+  function createDefaultState() {
+    return {
+      player: {
+        name: 'Nông Dân Vui Vẻ',
+        level: 50,
+        exp: 255977,
+        expMax: 265200,
+        gold: 1150965,
+        diamonds: 200
+      },
+      speed: 1,
+      tool: 'select',
+      neighborTool: 'steal',
+      selectedSeed: 'caynoel',
+      selectedFert: 'fert1',
+      visitingId: null,
+      farm: makeInitialFarm(),
+      neighbors: NEIGHBOR_TEMPLATES.map((t, i) => makeNeighborFarm(t, i)),
+      logs: [
+        { time: '15:40', text: 'Bạn đã ghé thăm Kẹo Mút Vị Dâu và giúp tưới nước (+15 EXP).' },
+        { time: '15:22', text: 'Gió Vô Tình đã ghé thăm vườn nhà bạn.' },
+        { time: '14:55', text: 'Chó Cỏ đã sủa đuổi Lãng Tử Cô Đơn khi định hái trộm Nho Tím!' }
+      ],
+      inventory: {
+        seeds: { caynoel: 92, co: 18, carot: 12, cucvantho: 10, nhotim: 8, dautay: 5 },
+        items: { fert1: 6, fert2: 3, fert3: 1, ff1: 5, ff2: 2, ff3: 1, bone: 10, medicine: 8, redsoil_kit: 2 },
+        crops: { nhotim: 186, cucvantho: 245, caynoel: 140, carot: 112, dautay: 64, amnhac: 25 },
+        animalProducts: { ga: 48, ngong: 26, cuu: 22, tho: 15, meogau: 14 },
+        fish: { tramco: 12, duoigaixanh: 6, hoangde: 3 }
+      },
+      quests: {
+        dailyChestClaimed: false,
+        daily: [
+          { id: 'q1', cat: 'Trồng trọt', title: 'Gieo trồng chăm chỉ', desc: 'Gieo 15 hạt giống bất kỳ trên đất trống', icon: '🌱', cur: 12, max: 15, gold: 4800, exp: 100, fert: 0, claimed: false, tip: 'Chọn túi Hạt giống ở thanh công cụ dưới rồi bấm vào ô đất trống.' },
+          { id: 'q2', cat: 'Thu hoạch', title: 'Thu hoạch bội thu', desc: 'Thu hoạch đủ 70 nông sản từ vườn', icon: '🧺', cur: 70, max: 70, gold: 8000, exp: 150, fert: 1, claimed: false, tip: 'Dùng Bàn tay Thu hoạch hoặc Cây đũa Chăm nhanh khi cây có sao vàng.' },
+          { id: 'q3', cat: 'Chăn nuôi', title: 'Giữ chuồng sạch sẽ', desc: 'Dọn 4 cục phân thú (chuồng nhà mình hoặc hàng xóm)', icon: '🧹', cur: 3, max: 4, gold: 6400, exp: 125, fert: 0, claimed: false, tip: 'Bấm trực tiếp vào các cục phân trong Trại Gia Súc để dọn sạch.' },
+          { id: 'q4', cat: 'Chăm thú', title: 'Chăm sóc vật nuôi', desc: 'Cho thú ăn cỏ hoặc chữa bệnh 4 lần', icon: '🐾', cur: 4, max: 4, gold: 8000, exp: 150, fert: 0, claimed: false, tip: 'Bấm vào vật nuôi có biểu tượng Ốm! hoặc đói trong chuồng.' },
+          { id: 'q5', cat: 'Hàng xóm', title: 'Đạo chích nông trại', desc: 'Sang nhà hàng xóm hái trộm 9 trái cây chín', icon: '🥷', cur: 6, max: 9, gold: 9600, exp: 200, fert: 1, claimed: false, tip: 'Mở Hàng xóm ở góc trên phải, chọn nhà có nhãn "chín" và dùng công cụ Trộm.' },
+          { id: 'q6', cat: 'Bán kho', title: 'Thương nhân nông trại', desc: 'Bán nông sản, cá hoặc trứng/sữa trong Kho 4 lần', icon: '💰', cur: 2, max: 4, gold: 12800, exp: 250, fert: 1, claimed: false, tip: 'Mở Kho ở góc trên phải và bấm nút Bán.' }
+        ],
+        weekly: [
+          { id: 'w1', cat: 'Tuần', title: 'Đại gia nông sản', desc: 'Thu hoạch 300 nông sản trong tuần', icon: '🌾', cur: 185, max: 300, gold: 35000, exp: 600, fert: 3, claimed: false, tip: 'Trồng các cây ngắn ngày như Cỏ, Củ cải hoặc tăng tốc 120x.' },
+          { id: 'w2', cat: 'Hồ cá', title: 'Ngư dân lành nghề', desc: 'Vớt 12 con cá trưởng thành từ Hồ Cá', icon: '🎣', cur: 8, max: 12, gold: 28000, exp: 500, fert: 2, claimed: false, tip: 'Bấm vào cá có sao vàng trên hồ hoặc vào Shop > Hồ Cá để vớt.' }
+        ],
+        monthly: [
+          { id: 'm1', cat: 'Tháng', title: 'Huyền thoại điền chủ', desc: 'Kiếm tổng cộng 250.000 Vàng từ nông trại', icon: '👑', cur: 142000, max: 250000, gold: 120000, exp: 2500, fert: 8, claimed: false, tip: 'Bán nông sản, cá hoàng đế và nhận thưởng nhiệm vụ mỗi ngày.' }
+        ],
+        events: [
+          { id: 'e1', cat: 'Sự kiện', title: 'Lễ hội Giáng Sinh Sớm', desc: 'Trồng và thu hoạch 5 Cây Noel', icon: '🎄', cur: 2, max: 5, gold: 20000, exp: 400, fert: 2, claimed: false, tip: 'Bạn đang có sẵn hạt Cây Noel trong túi, hãy gieo và thu hoạch!' }
+        ],
+        achievements: [
+          { id: 'ac1', cat: 'Thành tựu', title: 'Bậc thầy canh tác', desc: 'Đạt cấp độ 50', icon: '🏆', cur: 50, max: 50, gold: 50000, exp: 0, fert: 5, claimed: false, tip: 'Đã đạt cấp 50 — bấm Nhận thưởng ngay!' },
+          { id: 'ac2', cat: 'Thành tựu', title: 'Triệu phú Vàng', desc: 'Sở hữu trên 1.000.000 Vàng', icon: '💎', cur: 1000000, max: 1000000, gold: 25000, exp: 500, fert: 2, claimed: false, tip: 'Chúc mừng triệu phú nông trại!' },
+          { id: 'ac3', cat: 'Thành tựu', title: 'Chủ hồ cá thịnh vượng', desc: 'Nuôi đầy 6/6 con cá trong hồ', icon: '🐟', cur: 6, max: 6, gold: 15000, exp: 300, fert: 1, claimed: false, tip: 'Thả đủ 6 con cá trong hồ.' }
+        ]
+      },
+      gifts: {
+        checkinDay: 1,
+        checkedToday: false,
+        freeSpins: 3,
+        claimedLevels: [1, 5, 10, 15, 20]
+      },
+      theme: {
+        timeMode: 'day', // auto, dawn, day, sunset, night
+        season: 'spring', // spring, summer, autumn, winter
+        region: 'village', // village, hcm, hanoi, danang, snow, volcano, island, sky
+        skyMotion: true,
+        backWater: false,
+        houseStyle: 'thatch', // thatch, wood, villa
+        soilStyle: 'rich', // rich, classic, dark
+        penStyle: 'wood', // wood, white, stone
+        pondStyle: 'river', // river, crystal, lotus
+        offsets: {
+          house: { x: 0, y: 0, scale: 1 },
+          dog: { x: 0, y: 0, scale: 1 },
+          plots: { x: 0, y: 0, scale: 1 },
+          pen: { x: 0, y: 0, scale: 1 },
+          pond: { x: 0, y: 0, scale: 1 }
+        }
+      }
+    };
+  }
+
+  let state = createDefaultState();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.player && parsed.farm && parsed.theme) {
+        state = Object.assign(createDefaultState(), parsed);
+      }
+    }
+  } catch (e) {}
+
+  function saveState() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // ==================== HELPERS ====================
+  const fmtNum = n => Math.floor(n).toLocaleString('vi-VN');
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.ceil(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h}g ${m}p`;
+    if (m > 0) return `${m}p ${s}s`;
+    return `${s}s`;
+  }
+
+  function showToast(msg) {
+    const c = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    c.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; }, 2300);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  function addLog(text) {
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    state.logs.unshift({ time: `${hh}:${mm}`, text });
+    if (state.logs.length > 30) state.logs.pop();
+  }
+
+  function addExp(amount) {
+    state.player.exp += amount;
+    while (state.player.exp >= state.player.expMax) {
+      state.player.exp -= state.player.expMax;
+      state.player.level++;
+      state.player.expMax = Math.floor(state.player.expMax * 1.08);
+      state.player.diamonds += 5;
+      AudioFX.play('fanfare');
+      showToast(`🎉 Lên cấp ${state.player.level}! Nhận +5 💎 Kim cương!`);
+    }
+  }
+
+  function advanceQuest(id, delta = 1) {
+    const all = [
+      ...state.quests.daily, ...state.quests.weekly,
+      ...state.quests.monthly, ...state.quests.events, ...state.quests.achievements
+    ];
+    for (const q of all) {
+      if (q.id === id && q.cur < q.max) {
+        q.cur = Math.min(q.max, q.cur + delta);
+      }
+    }
+  }
+
+  function getActiveFarm() {
+    if (!state.visitingId) return state.farm;
+    return state.neighbors.find(n => n.id === state.visitingId) || state.farm;
+  }
+
+  // Floating popups on canvas
+  const floatTexts = [];
+  function spawnFloat(wx, wy, text, color = '#fde047') {
+    floatTexts.push({ x: wx, y: wy, text, color, life: 1.35, maxLife: 1.35 });
+  }
+
+  // Ambient particles (petals / snow / leaves / fireflies)
+  const particles = [];
+  for (let i = 0; i < 42; i++) {
+    particles.push({
+      x: Math.random(), y: Math.random(),
+      vx: (Math.random() - 0.35) * 0.025,
+      vy: 0.015 + Math.random() * 0.025,
+      size: 3 + Math.random() * 4,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  const clouds = [
+    { x: 0.14, y: 0.12, s: 1.1, spd: 0.004 },
+    { x: 0.42, y: 0.09, s: 1.35, spd: 0.003 },
+    { x: 0.78, y: 0.14, s: 0.95, spd: 0.005 }
+  ];
+
+  // ==================== CAMERA & GEOMETRY ====================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = 1280, H = 720, DPR = 1;
+  const cam = { zoom: 1, panX: 0, panY: 0 };
+  let studioPreview = false;
+  let draggingObj = null;
+  let dragStart = null;
+  let hoverInfo = null;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Virtual world is 1280 x 720 centered in viewport
+  function getWorldTransform() {
+    const baseScale = Math.min(W / 1280, H / 720);
+    const scale = baseScale * cam.zoom;
+    const ox = (W - 1280 * scale) / 2 + cam.panX;
+    const oy = (H - 720 * scale) / 2 + cam.panY;
+    return { scale, ox, oy };
+  }
+  function screenToWorld(sx, sy) {
+    const { scale, ox, oy } = getWorldTransform();
+    return { x: (sx - ox) / scale, y: (sy - oy) / scale };
+  }
+
+  // Isometric plot centers (3 cols x 6 rows = 18 plots)
+  function getPlotGeom(index) {
+    const off = state.theme.offsets.plots;
+    const col = Math.floor(index / 6); // 0..2
+    const row = index % 6;             // 0..5
+    // Isometric basis matching screenshots (tilted down-right along rows, up-right along cols)
+    const originX = 335 + off.x;
+    const originY = 415 + off.y;
+    const tileW = 68 * off.scale;
+    const tileH = 38 * off.scale;
+    const cx = originX + row * (tileW * 0.72) + col * (tileW * 0.72);
+    const cy = originY + row * (tileH * 0.72) - col * (tileH * 0.72);
+    return { cx, cy, hw: tileW * 0.68, hh: tileH * 0.68 };
+  }
+
+  function pointInDiamond(px, py, cx, cy, hw, hh) {
+    return (Math.abs(px - cx) / hw + Math.abs(py - cy) / hh) <= 1;
+  }
+
+  function getPenBounds() {
+    const off = state.theme.offsets.pen;
+    return { cx: 745 + off.x, cy: 315 + off.y, rx: 190 * off.scale, ry: 98 * off.scale };
+  }
+
+  function penLocalToWorld(lx, ly) {
+    const b = getPenBounds();
+    // Map [0..1, 0..1] inside isometric pen diamond
+    const u = (lx - 0.5) * 1.55;
+    const v = (ly - 0.5) * 1.55;
+    return {
+      x: b.cx + (u + v) * b.rx * 0.62,
+      y: b.cy + (u - v) * b.ry * 0.62
+    };
+  }
+
+  function getPondBounds() {
+    const off = state.theme.offsets.pond;
+    return { x: 760 + off.x, y: 470 + off.y, w: 390 * off.scale, h: 240 * off.scale };
+  }
+
+  function pondLocalToWorld(lx, ly) {
+    const b = getPondBounds();
+    return {
+      x: b.x + 125 + lx * (b.w - 75),
+      y: b.y + 52 + ly * (b.h - 65)
+    };
+  }
+
+  function getEffectiveTimeMode() {
+    if (state.theme.timeMode !== 'auto') return state.theme.timeMode;
+    const hr = new Date().getHours();
+    if (hr >= 5 && hr < 8) return 'dawn';
+    if (hr >= 8 && hr < 17) return 'day';
+    if (hr >= 17 && hr < 19) return 'sunset';
+    return 'night';
+  }
+
+  // ==================== RENDERING ====================
+  function drawSkyAndHills(t) {
+    const mode = getEffectiveTimeMode();
+    const season = state.theme.season;
+    const region = state.theme.region;
+
+    // Sky gradient
+    const skyGrads = {
+      day: ['#38bdf8', '#7dd3fc', '#e0f2fe'],
+      dawn: ['#3b2f63', '#f472b6', '#fde68a'],
+      sunset: ['#312e81', '#ea580c', '#fde047'],
+      night: ['#0b1536', '#13244f', '#1e3a6d']
+    };
+    const sg = ctx.createLinearGradient(0, 0, 0, 270);
+    const cols = skyGrads[mode] || skyGrads.day;
+    sg.addColorStop(0, cols[0]);
+    sg.addColorStop(0.55, cols[1]);
+    sg.addColorStop(1, cols[2]);
+    ctx.fillStyle = sg;
+    ctx.fillRect(-400, -300, 2080, 580);
+
+    // Stars at night
+    if (mode === 'night') {
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < 55; i++) {
+        const sx = ((i * 197) % 1280);
+        const sy = ((i * 73) % 190);
+        const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.6 + i));
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(sx, sy, (i % 3 === 0 ? 1.8 : 1.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // Moon
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(980, 78, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = cols[0];
+      ctx.beginPath();
+      ctx.arc(990, 72, 22, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Sun
+      const sunY = mode === 'day' ? 75 : 145;
+      const sunG = ctx.createRadialGradient(970, sunY, 8, 970, sunY, 58);
+      sunG.addColorStop(0, '#fffbeb');
+      sunG.addColorStop(0.4, '#fde047');
+      sunG.addColorStop(1, 'rgba(253,224,71,0)');
+      ctx.fillStyle = sunG;
+      ctx.beginPath();
+      ctx.arc(970, sunY, 58, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Clouds
+    if (state.theme.skyMotion) {
+      ctx.fillStyle = mode === 'night' ? 'rgba(148,163,184,0.22)' : 'rgba(255,255,255,0.86)';
+      for (const cl of clouds) {
+        const cx = ((cl.x + t * cl.spd) % 1.25 - 0.1) * 1280;
+        const cy = cl.y * 720;
+        const s = cl.s;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 22 * s, cy - 8 * s, 28 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 48 * s, cy, 22 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Birds in daytime
+      if (mode !== 'night') {
+        ctx.strokeStyle = 'rgba(30,41,59,0.45)';
+        ctx.lineWidth = 1.6;
+        for (let b = 0; b < 4; b++) {
+          const bx = ((t * 28 + b * 240) % 1360) - 40;
+          const by = 85 + (b % 2) * 32 + Math.sin(t * 4 + b) * 6;
+          const flap = Math.sin(t * 9 + b) * 4;
+          ctx.beginPath();
+          ctx.moveTo(bx - 7, by + flap);
+          ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+          ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by + flap);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Optional Back Water Layer
+    if (state.theme.backWater || region === 'island') {
+      const wg = ctx.createLinearGradient(0, 175, 0, 250);
+      wg.addColorStop(0, mode === 'night' ? '#0f365c' : '#38bdf8');
+      wg.addColorStop(1, mode === 'night' ? '#164e63' : '#0ea5e9');
+      ctx.fillStyle = wg;
+      ctx.fillRect(-300, 175, 1880, 85);
+    }
+
+    // Regional Silhouettes
+    drawRegionalBackdrop(region, mode);
+
+    // Distant rolling hills
+    const hillPalettes = {
+      spring: ['#55a630', '#6ab833', '#7cc938'],
+      summer: ['#4d9c2a', '#64b32c', '#80c832'],
+      autumn: ['#b45309', '#d97706', '#ca8a04'],
+      winter: ['#94a3b8', '#cbd5e1', '#e2e8f0']
+    };
+    let hp = hillPalettes[season] || hillPalettes.spring;
+    if (region === 'snow') hp = hillPalettes.winter;
+    if (region === 'volcano') hp = ['#451a03', '#57240c', '#6c3416'];
+
+    // Back hill
+    ctx.fillStyle = hp[0];
+    ctx.beginPath();
+    ctx.moveTo(-300, 260);
+    ctx.quadraticCurveTo(180, 155, 560, 210);
+    ctx.quadraticCurveTo(960, 145, 1580, 220);
+    ctx.lineTo(1580, 760);
+    ctx.lineTo(-300, 760);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mid-ground lush meadow
+    const mg = ctx.createLinearGradient(0, 200, 0, 760);
+    mg.addColorStop(0, hp[1]);
+    mg.addColorStop(0.5, hp[2]);
+    mg.addColorStop(1, hp[0]);
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.moveTo(-300, 270);
+    ctx.quadraticCurveTo(320, 185, 760, 235);
+    ctx.quadraticCurveTo(1120, 175, 1580, 240);
+    ctx.lineTo(1580, 960);
+    ctx.lineTo(-300, 960);
+    ctx.closePath();
+    ctx.fill();
+
+    // Winding dirt path near top-left house
+    ctx.strokeStyle = season === 'winter' ? '#e2e8f0' : '#efe3c2';
+    ctx.lineWidth = 22;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-40, 320);
+    ctx.quadraticCurveTo(190, 255, 420, 225);
+    ctx.quadraticCurveTo(610, 210, 740, 218);
+    ctx.stroke();
+
+    // Decorative wildflowers & grass tufts on bottom-left
+    const flowers = [
+      [85, 560, '#a78bfa'], [115, 585, '#c084fc'], [165, 625, '#fde047'],
+      [75, 645, '#ffffff'], [125, 665, '#ffffff'], [215, 650, '#fde047'],
+      [255, 610, '#f472b6'], [195, 570, '#ffffff'], [310, 665, '#fde047']
+    ];
+    for (const [fx, fy, fc] of flowers) {
+      ctx.fillStyle = '#2d6a22';
+      ctx.fillRect(fx - 1, fy, 2, 10);
+      ctx.fillStyle = fc;
+      for (let p = 0; p < 5; p++) {
+        const a = (p * Math.PI * 2) / 5;
+        ctx.beginPath();
+        ctx.arc(fx + Math.cos(a) * 5, fy + Math.sin(a) * 4, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawRegionalBackdrop(region, mode) {
+    if (region === 'village' || region === 'sky') return;
+    ctx.save();
+    ctx.fillStyle = mode === 'night' ? 'rgba(15,23,42,0.75)' : 'rgba(51,65,85,0.35)';
+    if (region === 'hcm') {
+      // Landmark 81 & skyline
+      const bx = 860, by = 205;
+      ctx.fillRect(bx - 90, by - 50, 26, 55);
+      ctx.fillRect(bx - 55, by - 75, 22, 80);
+      // Landmark 81 spire
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 130); ctx.lineTo(bx + 18, by - 95);
+      ctx.lineTo(bx + 24, by + 5); ctx.lineTo(bx - 16, by + 5);
+      ctx.lineTo(bx - 12, by - 95); ctx.closePath(); ctx.fill();
+      ctx.fillRect(bx + 36, by - 65, 24, 70);
+    } else if (region === 'hanoi') {
+      // Thap Rua silhouette
+      const bx = 640, by = 195;
+      ctx.fillRect(bx - 22, by - 25, 44, 30);
+      ctx.fillRect(bx - 15, by - 45, 30, 20);
+      ctx.beginPath();
+      ctx.moveTo(bx - 20, by - 45); ctx.lineTo(bx, by - 64); ctx.lineTo(bx + 20, by - 45);
+      ctx.fill();
+    } else if (region === 'danang') {
+      // Mountains & bridge arches
+      ctx.beginPath();
+      ctx.moveTo(450, 210); ctx.quadraticCurveTo(560, 120, 680, 210);
+      ctx.quadraticCurveTo(800, 130, 920, 210); ctx.fill();
+    } else if (region === 'volcano') {
+      ctx.fillStyle = '#451a03';
+      ctx.beginPath();
+      ctx.moveTo(480, 220); ctx.lineTo(610, 90); ctx.lineTo(660, 90); ctx.lineTo(790, 220);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(635, 92, 16, Math.PI, 0); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawFarmerHouse() {
+    const off = state.theme.offsets.house;
+    const x = 195 + off.x, y = 265 + off.y, s = off.scale;
+    const mode = getEffectiveTimeMode();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 62, 82, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (state.theme.houseStyle === 'villa') {
+      // Modern farm villa
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(-62, -12, 124, 68);
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-76, -10); ctx.lineTo(0, -68); ctx.lineTo(76, -10); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = mode === 'night' ? '#fde047' : '#38bdf8';
+      ctx.fillRect(-44, 6, 26, 22);
+      ctx.fillRect(18, 6, 26, 22);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-12, 20, 24, 36);
+    } else {
+      // Classic thatched hut matching screenshots!
+      ctx.fillStyle = '#a16207';
+      ctx.beginPath();
+      ctx.moveTo(-58, 12); ctx.lineTo(54, 12); ctx.lineTo(50, 56); ctx.lineTo(-54, 56); ctx.closePath();
+      ctx.fill();
+      // Vertical bamboo lines
+      ctx.strokeStyle = '#713f12'; ctx.lineWidth = 2;
+      for (let i = -46; i <= 44; i += 10) {
+        ctx.beginPath(); ctx.moveTo(i, 12); ctx.lineTo(i, 56); ctx.stroke();
+      }
+      // Doorway
+      ctx.fillStyle = mode === 'night' ? '#f59e0b' : '#29170a';
+      ctx.beginPath();
+      ctx.roundRect(12, 18, 28, 38, [10, 10, 0, 0]);
+      ctx.fill();
+
+      // Thatched roof
+      const rg = ctx.createLinearGradient(0, -72, 0, 24);
+      rg.addColorStop(0, '#ca8a04');
+      rg.addColorStop(0.5, '#a16207');
+      rg.addColorStop(1, '#713f12');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(-78, 18);
+      ctx.quadraticCurveTo(-55, -52, -10, -68);
+      ctx.lineTo(42, -62);
+      ctx.quadraticCurveTo(72, -32, 76, 16);
+      ctx.lineTo(48, 24);
+      ctx.lineTo(-42, 28);
+      ctx.closePath();
+      ctx.fill();
+      // Straw texture lines
+      ctx.strokeStyle = '#eab308'; ctx.lineWidth = 2;
+      for (let i = -52; i <= 54; i += 13) {
+        ctx.beginPath(); ctx.moveTo(i, -42); ctx.lineTo(i - 6, 16); ctx.stroke();
+      }
+      // Wooden ladder on right side
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(52, 8); ctx.lineTo(66, 54); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(62, 6); ctx.lineTo(76, 52); ctx.stroke();
+      for (let r = 14; r <= 46; r += 10) {
+        ctx.beginPath(); ctx.moveTo(52 + r * 0.25, r); ctx.lineTo(63 + r * 0.25, r - 2); ctx.stroke();
+      }
+    }
+
+    if (studioPreview) drawStudioBox(-82, -74, 164, 146, 'Nhà');
+    ctx.restore();
+  }
+
+  function drawDogAndHouse(farm, t) {
+    const off = state.theme.offsets.dog;
+    const x = 355 + off.x, y = 262 + off.y, s = off.scale;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+
+    // Straw doghouse
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath(); ctx.ellipse(0, 26, 36, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ca8a04';
+    ctx.beginPath();
+    ctx.moveTo(-34, 22); ctx.lineTo(-14, -14); ctx.lineTo(18, -14); ctx.lineTo(36, 22); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#3b1d0a';
+    ctx.beginPath(); ctx.arc(10, 20, 12, Math.PI, 0); ctx.fill();
+    // Bone emblem on roof
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-8, -19, 18, 5);
+    ctx.beginPath(); ctx.arc(-9, -17, 4, 0, Math.PI * 2); ctx.arc(11, -17, 4, 0, Math.PI * 2); ctx.fill();
+
+    // Food bowl
+    ctx.fillStyle = '#475569';
+    ctx.beginPath(); ctx.ellipse(-26, 40, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath(); ctx.ellipse(-26, 38, 10, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Guard dog
+    if (farm.dogId) {
+      const dog = DOGS_CATALOG.find(d => d.id === farm.dogId) || DOGS_CATALOG[0];
+      const distracted = farm.dogDistractedUntil > Date.now();
+      const dx = -88 + Math.sin(t * 1.4) * 14;
+      const dy = 72 + Math.cos(t * 1.4) * 5;
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.ellipse(0, 14, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+      // Body
+      ctx.fillStyle = dog.color;
+      ctx.beginPath(); ctx.ellipse(0, 0, 16, 10, 0, 0, Math.PI * 2); ctx.fill();
+      // Legs
+      ctx.fillRect(-11, 5, 4, 10); ctx.fillRect(6, 5, 4, 10);
+      // Tail wag
+      ctx.strokeStyle = dog.color; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(14, -2); ctx.lineTo(22, -10 + Math.sin(t * 14) * 4); ctx.stroke();
+      // Head
+      ctx.beginPath(); ctx.arc(-15, -9, 9, 0, Math.PI * 2); ctx.fill();
+      // Ear
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.ellipse(-12, -12, 3, 6, 0.3, 0, Math.PI * 2); ctx.fill();
+      // Eye
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-18, -11, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(-19, -11, 1.1, 0, Math.PI * 2); ctx.fill();
+      if (distracted) {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.roundRect(-24, -36, 48, 17, 7); ctx.fill();
+        ctx.fillStyle = '#16a34a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🦴 Đang gặm', 0, -24);
+      }
+      ctx.restore();
+    }
+
+    if (studioPreview) drawStudioBox(-115, -26, 160, 120, 'Chó');
+    ctx.restore();
+  }
+
+  function drawLivestockPen(farm, t) {
+    const b = getPenBounds();
+    ctx.save();
+
+    // Diamond sandy ground
+    const pts = [
+      { x: b.cx, y: b.cy - b.ry },
+      { x: b.cx + b.rx, y: b.cy },
+      { x: b.cx, y: b.cy + b.ry },
+      { x: b.cx - b.rx, y: b.cy }
+    ];
+    ctx.fillStyle = '#d6c3a5';
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#b49c7a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Back fences (edges 3->0 and 0->1)
+    drawFenceEdge(pts[3], pts[0], 6);
+    drawFenceEdge(pts[0], pts[1], 6);
+
+    // Poops
+    for (const p of farm.poops) {
+      const wp = penLocalToWorld(p.x, p.y);
+      ctx.save();
+      ctx.translate(wp.x, wp.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath(); ctx.ellipse(0, 6, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6b4226';
+      ctx.beginPath(); ctx.ellipse(0, 3, 10, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -2, 7.5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -6, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Animals (sorted by Y for depth)
+    const sortedAnimals = [...farm.animals].sort((a, b2) => penLocalToWorld(a.x, a.y).y - penLocalToWorld(b2.x, b2.y).y);
+    for (const an of sortedAnimals) {
+      const cat = ANIMALS_CATALOG.find(c => c.id === an.id) || ANIMALS_CATALOG[0];
+      const wp = penLocalToWorld(an.x, an.y);
+      const hop = Math.abs(Math.sin(t * 3.5 + an.x * 10)) * 4;
+      const ready = an.progress >= cat.time;
+
+      ctx.save();
+      ctx.translate(wp.x, wp.y - hop);
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.ellipse(0, 12 + hop, 17, 7, 0, 0, Math.PI * 2); ctx.fill();
+      // Cute cartoon body
+      ctx.fillStyle = cat.bodyColor;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, 17, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Head / face
+      ctx.fillStyle = cat.accent;
+      ctx.beginPath(); ctx.arc(an.vx >= 0 ? 10 : -10, -5, 9, 0, Math.PI * 2); ctx.fill();
+      // Cute eyes
+      ctx.fillStyle = '#fff';
+      const ex = an.vx >= 0 ? 12 : -12;
+      ctx.beginPath(); ctx.arc(ex - 2, -6, 2.6, 0, Math.PI * 2); ctx.arc(ex + 3, -6, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.arc(ex - 2, -6, 1.3, 0, Math.PI * 2); ctx.arc(ex + 3, -6, 1.3, 0, Math.PI * 2); ctx.fill();
+
+      // Sick bubble
+      if (an.sick) {
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-24, -40, 48, 19, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#dc2626'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('💊 Ốm!', 0, -27);
+      } else if (ready) {
+        drawStar(0, -27 + Math.sin(t * 5) * 3, 9, '#fde047', '#d97706');
+      }
+      ctx.restore();
+    }
+
+    // Front fences (edges 1->2 and 2->3)
+    drawFenceEdge(pts[1], pts[2], 6);
+    drawFenceEdge(pts[2], pts[3], 6);
+
+    // Wooden Sign "Trại Gia Súc"
+    const sx = pts[1].x + 12, sy = pts[1].y + 2;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(sx - 3, sy - 6, 6, 36);
+    ctx.fillStyle = '#b45309';
+    ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(sx - 28, sy - 30, 56, 28, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Trại', sx, sy - 18);
+    ctx.fillText('Gia Súc', sx, sy - 7);
+
+    if (studioPreview) drawStudioBox(b.cx - b.rx, b.cy - b.ry, b.rx * 2, b.ry * 2, 'Chuồng');
+    ctx.restore();
+  }
+
+  function drawFenceEdge(p1, p2, posts) {
+    const col = state.theme.penStyle === 'white' ? '#f8fafc' : (state.theme.penStyle === 'stone' ? '#94a3b8' : '#8b5a2b');
+    const dark = state.theme.penStyle === 'white' ? '#cbd5e1' : '#5c3a1e';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 4.5;
+    // Two horizontal rails
+    for (const hOff of [-16, -7]) {
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y + hOff);
+      ctx.lineTo(p2.x, p2.y + hOff);
+      ctx.stroke();
+    }
+    // Vertical posts
+    for (let i = 0; i <= posts; i++) {
+      const f = i / posts;
+      const x = p1.x + (p2.x - p1.x) * f;
+      const y = p1.y + (p2.y - p1.y) * f;
+      ctx.fillStyle = dark;
+      ctx.fillRect(x - 3.5, y - 24, 7, 26);
+      ctx.fillStyle = col;
+      ctx.fillRect(x - 2.5, y - 23, 5, 24);
+    }
+  }
+
+  function drawPlots(farm, t) {
+    // Draw from back (col=2, row=0) to front (col=0, row=5) for natural isometric overlap
+    const order = [];
+    for (let col = 2; col >= 0; col--) {
+      for (let row = 0; row < 6; row++) {
+        order.push(col * 6 + row);
+      }
+    }
+
+    for (const idx of order) {
+      const p = farm.plots[idx];
+      const g = getPlotGeom(idx);
+      const isHover = hoverInfo && hoverInfo.type === 'plot' && hoverInfo.index === idx;
+
+      ctx.save();
+      // Diamond soil path
+      ctx.beginPath();
+      ctx.moveTo(g.cx, g.cy - g.hh);
+      ctx.lineTo(g.cx + g.hw, g.cy);
+      ctx.lineTo(g.cx, g.cy + g.hh);
+      ctx.lineTo(g.cx - g.hw, g.cy);
+      ctx.closePath();
+
+      if (!p.unlocked) {
+        ctx.fillStyle = '#4d9c2a';
+        ctx.fill();
+        ctx.strokeStyle = '#3a7a1e';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🔒', g.cx, g.cy + 4);
+        ctx.restore();
+        continue;
+      }
+
+      // Soil color
+      let fill = '#6d3b1e';
+      if (p.redSoil) fill = p.watered ? '#7f1d1d' : '#b91c1c';
+      else if (state.theme.soilStyle === 'dark') fill = p.watered ? '#3e2212' : '#633c24';
+      else fill = p.watered ? '#5c2e14' : '#966341';
+
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = isHover ? '#fde047' : '#3b1e0c';
+      ctx.lineWidth = isHover ? 2.6 : 1.4;
+      ctx.stroke();
+
+      // Furrow lines inside soil
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = 1.2;
+      for (let k = -0.45; k <= 0.45; k += 0.3) {
+        ctx.beginPath();
+        ctx.moveTo(g.cx - g.hw * 0.48 + k * g.hw * 0.5, g.cy + k * g.hh * 0.5 - g.hh * 0.25);
+        ctx.lineTo(g.cx + g.hw * 0.48 + k * g.hw * 0.5, g.cy + k * g.hh * 0.5 + g.hh * 0.25);
+        ctx.stroke();
+      }
+
+      // Red soil badge glint
+      if (p.redSoil) {
+        ctx.fillStyle = 'rgba(254, 202, 202, 0.35)';
+        ctx.beginPath(); ctx.arc(g.cx - g.hw * 0.55, g.cy, 3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Crop rendering
+      if (p.cropId) {
+        const crop = CROPS.find(c => c.id === p.cropId);
+        if (crop) {
+          const ratio = Math.min(1, p.progress / crop.time);
+          drawCropPlant(g.cx, g.cy, crop, ratio, t + idx * 0.4);
+          if (ratio >= 1) {
+            drawStar(g.cx, g.cy - 44 + Math.sin(t * 4.5 + idx) * 3, 7.5, '#fde047', '#d97706');
+          }
+        }
+      }
+
+      // Weeds overlay
+      if (p.weed) {
+        ctx.fillStyle = '#4ade80';
+        ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1;
+        for (const ox of [-18, -11, -5]) {
+          ctx.beginPath();
+          ctx.moveTo(g.cx + ox, g.cy + 10);
+          ctx.lineTo(g.cx + ox - 4, g.cy - 4);
+          ctx.lineTo(g.cx + ox + 3, g.cy + 10);
+          ctx.fill(); ctx.stroke();
+        }
+      }
+
+      // Pest overlay
+      if (p.pest) {
+        ctx.fillStyle = '#bef264';
+        ctx.strokeStyle = '#3f6212'; ctx.lineWidth = 1.2;
+        const wiggle = Math.sin(t * 8 + idx) * 2;
+        for (let s = 0; s < 4; s++) {
+          ctx.beginPath();
+          ctx.arc(g.cx + 12 + s * 4.5, g.cy + 6 + (s % 2 ? wiggle : -wiggle), 3.2, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    if (studioPreview) {
+      const g0 = getPlotGeom(0);
+      drawStudioBox(g0.cx - 80, g0.cy - 140, 560, 290, 'Đất');
+    }
+  }
+
+  function drawCropPlant(cx, cy, crop, ratio, t) {
+    const sway = Math.sin(t * 2.5) * 2.5 * ratio;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (ratio < 0.25) {
+      // Sprout
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.ellipse(-4, -4, 5, 3, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(4, -4, 5, 3, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (ratio < 0.65) {
+      // Mid growth leafy bush
+      ctx.fillStyle = '#22c55e';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.ellipse(i * 9 + sway * 0.5, -10 - Math.abs(i) * 2, 8, 12, i * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Mature plant (custom art per crop type)
+      const h = ratio >= 1 ? 1 : 0.82;
+      ctx.scale(h, h);
+      if (crop.type === 'grape') {
+        // Wooden stake + lush green vine + purple grape clusters (like IMG_5558!)
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(sway * 0.4, -36); ctx.stroke();
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath(); ctx.arc(-10 + sway, -24, 10, 0, Math.PI * 2); ctx.arc(10 + sway, -26, 11, 0, Math.PI * 2); ctx.arc(sway, -34, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9333ea';
+        for (const [gx, gy] of [[-12, -16], [10, -18], [-2, -12]]) {
+          for (let r = 0; r < 5; r++) {
+            ctx.beginPath();
+            ctx.arc(gx + sway + (r % 2) * 4, gy + Math.floor(r / 2) * 4, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (crop.type === 'marigold') {
+        // Dense orange marigold blooms (like IMG_5558!)
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.ellipse(0, -10, 22, 12, 0, 0, Math.PI * 2); ctx.fill();
+        for (const [fx, fy] of [[-14, -18], [-4, -26], [8, -22], [15, -14], [0, -14], [-10, -10]]) {
+          ctx.fillStyle = '#ea580c';
+          ctx.beginPath(); ctx.arc(fx + sway, fy, 6.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(fx + sway, fy, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (crop.type === 'tree') {
+        // Christmas tree / fruit tree
+        ctx.fillStyle = '#78350f'; ctx.fillRect(-3, -8, 6, 12);
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.moveTo(-18, -6); ctx.lineTo(sway, -38); ctx.lineTo(18, -6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = crop.id === 'caynoel' ? '#ef4444' : crop.color;
+        ctx.beginPath(); ctx.arc(-6 + sway * 0.5, -16, 3.2, 0, Math.PI * 2); ctx.arc(6 + sway * 0.5, -22, 3.2, 0, Math.PI * 2); ctx.arc(sway, -30, 3.2, 0, Math.PI * 2); ctx.fill();
+      } else if (crop.type === 'grain') {
+        ctx.strokeStyle = crop.color; ctx.lineWidth = 2.6;
+        for (let i = -14; i <= 14; i += 6) {
+          ctx.beginPath(); ctx.moveTo(i, 4); ctx.quadraticCurveTo(i + sway, -14, i + sway * 1.4, -28); ctx.stroke();
+        }
+      } else {
+        // Rich foliage + fruit/flower emblem
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath(); ctx.ellipse(0, -10, 18, 11, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(crop.icon, sway, -14);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPond(farm, t) {
+    const b = getPondBounds();
+    ctx.save();
+    // Sandy shore
+    ctx.fillStyle = state.theme.season === 'winter' ? '#e2e8f0' : '#f3d488';
+    ctx.beginPath();
+    ctx.moveTo(b.x + b.w + 180, b.y - 120);
+    ctx.quadraticCurveTo(b.x + 110, b.y + 10, b.x - 160, b.y + b.h + 90);
+    ctx.lineTo(b.x + b.w + 220, b.y + b.h + 120);
+    ctx.closePath();
+    ctx.fill();
+
+    // Water body
+    const wg = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+    if (state.theme.pondStyle === 'crystal') {
+      wg.addColorStop(0, '#38bdf8'); wg.addColorStop(1, '#0369a1');
+    } else if (state.theme.pondStyle === 'lotus') {
+      wg.addColorStop(0, '#2dd4bf'); wg.addColorStop(1, '#0f766e');
+    } else {
+      wg.addColorStop(0, '#7cc6d6'); wg.addColorStop(1, '#3b95b4');
+    }
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(b.x + b.w + 180, b.y - 95);
+    ctx.quadraticCurveTo(b.x + 135, b.y + 32, b.x - 120, b.y + b.h + 100);
+    ctx.lineTo(b.x + b.w + 220, b.y + b.h + 120);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shimmer ripples
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1.6;
+    for (let r = 0; r < 6; r++) {
+      const rx = b.x + 80 + r * 48 + Math.sin(t + r) * 8;
+      const ry = b.y + 60 + r * 28;
+      ctx.beginPath(); ctx.ellipse(rx, ry, 18, 5, -0.2, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Swimming Fish
+    for (const f of farm.pond) {
+      const cat = FISH_CATALOG.find(c => c.id === f.id) || FISH_CATALOG[0];
+      const wp = pondLocalToWorld(f.x, f.y);
+      const ready = f.progress >= cat.time;
+
+      ctx.save();
+      ctx.translate(wp.x, wp.y);
+      ctx.scale(f.dir, 1);
+      // Fish body
+      ctx.fillStyle = cat.color;
+      ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); ctx.fill();
+      // Tail
+      ctx.fillStyle = cat.accent;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0); ctx.lineTo(-22, -8 + Math.sin(t * 8 + f.x * 5) * 3);
+      ctx.lineTo(-22, 8 + Math.sin(t * 8 + f.x * 5) * 3); ctx.closePath(); ctx.fill();
+      // Stripe & Eye
+      ctx.fillStyle = cat.accent;
+      ctx.fillRect(-3, -7, 4, 14);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(8, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(9, -2, 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      if (ready) {
+        drawStar(wp.x, wp.y - 18 + Math.sin(t * 5 + f.x * 10) * 2.5, 7, '#fde047', '#d97706');
+      }
+    }
+
+    if (studioPreview) drawStudioBox(b.x, b.y, b.w, b.h, 'Hồ');
+    ctx.restore();
+  }
+
+  function drawStar(x, y, r, fill, stroke) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.45;
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawStudioBox(x, y, w, h, label) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(x, y, w, h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(x, y - 18, 56, 18);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('✋ ' + label, x + 5, y - 5);
+    ctx.restore();
+  }
+
+  function drawAmbientEffects(t, dt) {
+    const mode = getEffectiveTimeMode();
+    const season = state.theme.season;
+
+    // Night tint overlay
+    if (mode === 'night') {
+      ctx.fillStyle = 'rgba(10, 20, 52, 0.28)';
+      ctx.fillRect(-400, -300, 2080, 1400);
+    } else if (mode === 'sunset') {
+      ctx.fillStyle = 'rgba(234, 88, 12, 0.14)';
+      ctx.fillRect(-400, -300, 2080, 1400);
+    }
+
+    if (!state.theme.skyMotion) return;
+
+    for (const p of particles) {
+      p.x = (p.x + p.vx * dt + 1) % 1;
+      p.y = (p.y + p.vy * dt + 1) % 1;
+      const px = p.x * 1280;
+      const py = p.y * 720;
+      ctx.save();
+      if (mode === 'night') {
+        // Glowing fireflies
+        const glow = 0.4 + 0.6 * Math.abs(Math.sin(t * 3 + p.phase));
+        ctx.fillStyle = `rgba(190, 242, 100, ${glow})`;
+        ctx.beginPath(); ctx.arc(px, py, p.size * 0.75, 0, Math.PI * 2); ctx.fill();
+      } else if (season === 'spring') {
+        // Pink sakura petals
+        ctx.fillStyle = 'rgba(251, 207, 232, 0.88)';
+        ctx.translate(px, py);
+        ctx.rotate(t * 1.5 + p.phase);
+        ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (season === 'winter') {
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.beginPath(); ctx.arc(px, py, p.size * 0.6, 0, Math.PI * 2); ctx.fill();
+      } else if (season === 'autumn') {
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.8)';
+        ctx.translate(px, py);
+        ctx.rotate(t * 2 + p.phase);
+        ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.1, p.size * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawFloatTexts(dt) {
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.life -= dt;
+      f.y -= 28 * dt;
+      if (f.life <= 0) { floatTexts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, f.life / 0.5);
+      ctx.font = 'bold 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+  }
+
+  // ==================== SIMULATION LOOP ====================
+  let lastTime = performance.now();
+  let hudTick = 0;
+
+  function stepSimulation(dt) {
+    const simDt = dt * state.speed;
+    const allFarms = [state.farm, ...state.neighbors];
+
+    for (const farm of allFarms) {
+      // Crops grow
+      for (const p of farm.plots) {
+        if (p.unlocked && p.cropId) {
+          const crop = CROPS.find(c => c.id === p.cropId);
+          if (crop && p.progress < crop.time) {
+            let mult = 1;
+            if (p.redSoil) mult *= 1.2;
+            if (!p.watered) mult *= 0.5;
+            if (p.weed) mult *= 0.8;
+            if (p.pest) mult *= 0.8;
+            p.progress = Math.min(crop.time, p.progress + simDt * mult);
+          }
+        }
+      }
+      // Animals wander & grow
+      for (const an of farm.animals) {
+        const cat = ANIMALS_CATALOG.find(c => c.id === an.id);
+        an.x += an.vx * dt;
+        an.y += an.vy * dt;
+        if (an.x < 0.16 || an.x > 0.84) an.vx *= -1;
+        if (an.y < 0.18 || an.y > 0.82) an.vy *= -1;
+        if (cat && !an.sick && an.progress < cat.time) {
+          an.progress = Math.min(cat.time, an.progress + simDt);
+        }
+      }
+      // Pond fish swim & grow
+      for (const f of farm.pond) {
+        const cat = FISH_CATALOG.find(c => c.id === f.id);
+        f.x += f.dir * 0.045 * dt;
+        if (f.x < 0.14) { f.x = 0.14; f.dir = 1; }
+        if (f.x > 0.84) { f.x = 0.84; f.dir = -1; }
+        if (cat && f.progress < cat.time) {
+          f.progress = Math.min(cat.time, f.progress + simDt);
+        }
+      }
+    }
+  }
+
+  let rafId = null;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const t = now / 1000;
+
+    stepSimulation(dt);
+
+    ctx.clearRect(0, 0, W, H);
+    const { scale, ox, oy } = getWorldTransform();
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+
+    const farm = getActiveFarm();
+    drawSkyAndHills(t);
+    drawPond(farm, t);
+    drawLivestockPen(farm, t);
+    drawFarmerHouse();
+    drawDogAndHouse(farm, t);
+    drawPlots(farm, t);
+    drawAmbientEffects(t, dt);
+    drawFloatTexts(dt);
+
+    ctx.restore();
+
+    hudTick += dt;
+    if (hudTick >= 0.6) {
+      hudTick = 0;
+      updateHUD();
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== INTERACTION (CLICK & HOVER) ====================
+  function hitTestWorld(wx, wy) {
+    const farm = getActiveFarm();
+
+    // Check poops first
+    for (let i = 0; i < farm.poops.length; i++) {
+      const wp = penLocalToWorld(farm.poops[i].x, farm.poops[i].y);
+      if (Math.hypot(wx - wp.x, wy - wp.y) < 18) return { type: 'poop', index: i, wp };
+    }
+    // Check animals
+    for (let i = 0; i < farm.animals.length; i++) {
+      const wp = penLocalToWorld(farm.animals[i].x, farm.animals[i].y);
+      if (Math.hypot(wx - wp.x, wy - wp.y) < 24) return { type: 'animal', index: i, wp };
+    }
+    // Check fish in pond
+    for (let i = 0; i < farm.pond.length; i++) {
+      const wp = pondLocalToWorld(farm.pond[i].x, farm.pond[i].y);
+      if (Math.hypot(wx - wp.x, wy - wp.y) < 24) return { type: 'fish', index: i, wp };
+    }
+    // Check plots (front to back)
+    for (let col = 0; col < 3; col++) {
+      for (let row = 5; row >= 0; row--) {
+        const idx = col * 6 + row;
+        const g = getPlotGeom(idx);
+        if (pointInDiamond(wx, wy, g.cx, g.cy, g.hw, g.hh)) {
+          return { type: 'plot', index: idx, wp: { x: g.cx, y: g.cy } };
+        }
+      }
+    }
+    // Check Studio draggable regions
+    if (studioPreview) {
+      const ho = state.theme.offsets.house;
+      if (Math.hypot(wx - (195 + ho.x), wy - (265 + ho.y)) < 75) return { type: 'drag', key: 'house' };
+      const dogo = state.theme.offsets.dog;
+      if (Math.hypot(wx - (355 + dogo.x), wy - (262 + dogo.y)) < 65) return { type: 'drag', key: 'dog' };
+      const pb = getPenBounds();
+      if (Math.hypot(wx - pb.cx, wy - pb.cy) < 130) return { type: 'drag', key: 'pen' };
+      const pnd = getPondBounds();
+      if (wx > pnd.x && wx < pnd.x + pnd.w && wy > pnd.y && wy < pnd.y + pnd.h) return { type: 'drag', key: 'pond' };
+    }
+    return null;
+  }
+
+  function handleCanvasClick(wx, wy) {
+    AudioFX.init();
+    const hit = hitTestWorld(wx, wy);
+    if (!hit) return;
+
+    const isNeighbor = !!state.visitingId;
+    const farm = getActiveFarm();
+
+    if (hit.type === 'poop') {
+      farm.poops.splice(hit.index, 1);
+      state.player.gold += 35;
+      addExp(12);
+      advanceQuest('q3', 1);
+      AudioFX.play('harvest');
+      spawnFloat(hit.wp.x, hit.wp.y - 10, '+35🪙 +12 EXP', '#86efac');
+      updateHUD(); saveState();
+      return;
+    }
+
+    if (hit.type === 'animal') {
+      const an = farm.animals[hit.index];
+      const cat = ANIMALS_CATALOG.find(c => c.id === an.id);
+      if (an.sick) {
+        an.sick = false;
+        state.player.gold += 80;
+        addExp(20);
+        advanceQuest('q4', 1);
+        AudioFX.play('water');
+        spawnFloat(hit.wp.x, hit.wp.y - 20, '💊 Đã chữa khỏi! +20 EXP', '#4ade80');
+        updateHUD(); saveState();
+        return;
+      }
+      if (an.progress >= cat.time) {
+        if (isNeighbor) {
+          if (checkDogBite(farm, hit.wp)) return;
+          an.progress = Math.floor(cat.time * 0.4);
+          state.inventory.animalProducts[an.id] = (state.inventory.animalProducts[an.id] || 0) + 1;
+          addExp(15);
+          AudioFX.play('coin');
+          spawnFloat(hit.wp.x, hit.wp.y - 20, `🥷 Trộm 1 ${cat.prodName}!`, '#fde047');
+          addLog(`Bạn đã trộm 1 ${cat.prodName} từ nhà ${farm.name}.`);
+        } else {
+          an.progress = 0;
+          state.inventory.animalProducts[an.id] = (state.inventory.animalProducts[an.id] || 0) + 2;
+          addExp(cat.exp);
+          advanceQuest('q4', 1);
+          AudioFX.play('harvest');
+          spawnFloat(hit.wp.x, hit.wp.y - 20, `+2 ${cat.prodIcon} ${cat.prodName}`, '#fde047');
+        }
+        updateHUD(); saveState();
+        return;
+      }
+      // Feed / pet animal
+      an.progress = Math.min(cat.time, an.progress + 300);
+      advanceQuest('q4', 1);
+      AudioFX.play('click');
+      spawnFloat(hit.wp.x, hit.wp.y - 20, '❤️ Vật nuôi vui vẻ (-5p)', '#f472b6');
+      updateHUD(); saveState();
+      return;
+    }
+
+    if (hit.type === 'fish') {
+      const f = farm.pond[hit.index];
+      const cat = FISH_CATALOG.find(c => c.id === f.id);
+      if (f.progress >= cat.time) {
+        if (isNeighbor) {
+          if (checkDogBite(farm, hit.wp)) return;
+          f.progress = Math.floor(cat.time * 0.5);
+          state.inventory.fish[f.id] = (state.inventory.fish[f.id] || 0) + 1;
+          AudioFX.play('coin');
+          spawnFloat(hit.wp.x, hit.wp.y - 16, `🎣 Câu trộm ${cat.name}!`, '#38bdf8');
+          addLog(`Bạn đã câu trộm 1 ${cat.name} tại hồ nhà ${farm.name}.`);
+        } else {
+          farm.pond.splice(hit.index, 1);
+          state.inventory.fish[f.id] = (state.inventory.fish[f.id] || 0) + 1;
+          addExp(cat.exp);
+          advanceQuest('w2', 1);
+          AudioFX.play('harvest');
+          spawnFloat(hit.wp.x, hit.wp.y - 16, `🎣 Vớt ${cat.name} (+${cat.exp} EXP)`, '#fde047');
+        }
+        updateHUD(); saveState();
+      } else {
+        showToast(`${cat.name}: còn ${fmtTime((cat.time - f.progress) / state.speed)} nữa sẽ lớn!`);
+      }
+      return;
+    }
+
+    if (hit.type === 'plot') {
+      const p = farm.plots[hit.index];
+      if (!p.unlocked) {
+        showToast('Ô đất này chưa được mở khóa!');
+        return;
+      }
+      if (isNeighbor) handleNeighborPlotAction(farm, p, hit.wp);
+      else handleHomePlotAction(p, hit.wp);
+      updateHUD();
+      saveState();
+    }
+  }
+
+  function checkDogBite(farm, wp) {
+    if (!farm.dogId || farm.dogDistractedUntil > Date.now()) return false;
+    const dog = DOGS_CATALOG.find(d => d.id === farm.dogId);
+    if (Math.random() * 100 < (dog ? dog.blockRate : 50)) {
+      const fine = Math.min(state.player.gold, 150);
+      state.player.gold -= fine;
+      AudioFX.play('bark');
+      spawnFloat(wp.x, wp.y - 25, `🐕 Bị chó cắn! -${fine}🪙`, '#f87171');
+      showToast(`🐕 ${dog.name} của ${farm.name} phát hiện bạn hái trộm! Hãy dùng "Chọc chó" trước.`);
+      addLog(`Bị ${dog.name} của ${farm.name} cắn khi định hái trộm (-${fine} Vàng).`);
+      return true;
+    }
+    return false;
+  }
+
+  function handleHomePlotAction(p, wp) {
+    const tool = state.tool;
+    const crop = p.cropId ? CROPS.find(c => c.id === p.cropId) : null;
+    const isRipe = crop && p.progress >= crop.time;
+
+    if (tool === 'select' || tool === 'harvest') {
+      if (isRipe) {
+        const yieldAmt = crop.yieldAmt + (p.redSoil ? 4 : 0);
+        state.inventory.crops[crop.id] = (state.inventory.crops[crop.id] || 0) + yieldAmt;
+        addExp(crop.exp);
+        advanceQuest('q2', yieldAmt);
+        advanceQuest('w1', yieldAmt);
+        if (crop.id === 'caynoel') advanceQuest('e1', 1);
+        p.cropId = null; p.progress = 0; p.weed = false; p.pest = false; p.watered = false;
+        AudioFX.play('harvest');
+        spawnFloat(wp.x, wp.y - 20, `+${yieldAmt} ${crop.icon} +${crop.exp} EXP`, '#fde047');
+      } else if (!p.cropId) {
+        // Quick plant if seed available
+        plantOnPlot(p, wp);
+      } else if (!p.watered) {
+        p.watered = true; addExp(4); AudioFX.play('water');
+        spawnFloat(wp.x, wp.y - 14, '💧 Đã tưới (+4 EXP)', '#38bdf8');
+      } else if (p.weed) {
+        p.weed = false; addExp(5); AudioFX.play('click');
+        spawnFloat(wp.x, wp.y - 14, '🌿 Đã nhổ cỏ (+5 EXP)', '#4ade80');
+      } else if (p.pest) {
+        p.pest = false; addExp(5); AudioFX.play('click');
+        spawnFloat(wp.x, wp.y - 14, '🧴 Đã diệt sâu (+5 EXP)', '#facc15');
+      } else {
+        showToast(`${crop.name}: còn ${fmtTime((crop.time - p.progress) / state.speed)} nữa sẽ chín.`);
+      }
+      return;
+    }
+
+    if (tool === 'seed') {
+      if (p.cropId) { showToast('Ô đất này đang có cây trồng!'); AudioFX.play('error'); return; }
+      plantOnPlot(p, wp);
+    } else if (tool === 'water') {
+      if (!p.watered) {
+        p.watered = true; addExp(4); AudioFX.play('water');
+        spawnFloat(wp.x, wp.y - 14, '💧 Đã tưới (+4 EXP)', '#38bdf8');
+      } else showToast('Đất đã đủ ẩm rồi!');
+    } else if (tool === 'weed') {
+      if (p.weed) {
+        p.weed = false; addExp(5); AudioFX.play('click');
+        spawnFloat(wp.x, wp.y - 14, '🌿 Đã nhổ cỏ (+5 EXP)', '#4ade80');
+      } else showToast('Ô này không có cỏ dại.');
+    } else if (tool === 'pest') {
+      if (p.pest) {
+        p.pest = false; addExp(5); AudioFX.play('click');
+        spawnFloat(wp.x, wp.y - 14, '🧴 Đã diệt sâu (+5 EXP)', '#facc15');
+      } else showToast('Ô này không có sâu bệnh.');
+    } else if (tool === 'fert') {
+      if (!crop || isRipe) { showToast('Chọn ô đang có cây lớn để bón phân!'); return; }
+      const fkey = state.inventory.items.fert1 > 0 ? 'fert1' : (state.inventory.items.fert2 > 0 ? 'fert2' : (state.inventory.items.fert3 > 0 ? 'fert3' : null));
+      if (!fkey) { showToast('Hết phân bón! Hãy mua thêm trong SHOP > Phân bón.'); AudioFX.play('error'); return; }
+      const fobj = FERTILIZERS.find(x => x.id === fkey);
+      state.inventory.items[fkey]--;
+      p.progress = Math.min(crop.time, p.progress + fobj.reduceSec);
+      addExp(10);
+      AudioFX.play('harvest');
+      spawnFloat(wp.x, wp.y - 18, `✨ ${fobj.name}!`, '#c084fc');
+    } else if (tool === 'shovel') {
+      if (p.cropId) {
+        p.cropId = null; p.progress = 0; p.weed = false; p.pest = false;
+        AudioFX.play('click');
+        spawnFloat(wp.x, wp.y - 14, '⛏️ Đã xới bỏ cây', '#f87171');
+      } else if (!p.redSoil && state.inventory.items.redsoil_kit > 0) {
+        state.inventory.items.redsoil_kit--;
+        p.redSoil = true;
+        AudioFX.play('fanfare');
+        spawnFloat(wp.x, wp.y - 18, '⭐ Nâng cấp Đất Đỏ!', '#fb7185');
+      } else {
+        showToast('Ô đất đã trống (mua Gói Đất Đỏ trong Shop để nâng cấp đất).');
+      }
+    }
+  }
+
+  function plantOnPlot(p, wp) {
+    const sid = state.selectedSeed;
+    const crop = CROPS.find(c => c.id === sid);
+    if (!crop) return;
+    if ((state.inventory.seeds[sid] || 0) <= 0) {
+      showToast(`Hết hạt ${crop.name}! Mở SHOP để mua thêm.`);
+      AudioFX.play('error');
+      return;
+    }
+    if (crop.redSoil && !p.redSoil) {
+      showToast(`${crop.name} chỉ trồng được trên ★ Đất Đỏ!`);
+      AudioFX.play('error');
+      return;
+    }
+    state.inventory.seeds[sid]--;
+    p.cropId = sid;
+    p.progress = 0;
+    p.watered = true;
+    p.weed = false;
+    p.pest = false;
+    addExp(3);
+    advanceQuest('q1', 1);
+    AudioFX.play('plant');
+    spawnFloat(wp.x, wp.y - 16, `🌱 Gieo ${crop.name}`, '#86efac');
+  }
+
+  function handleNeighborPlotAction(farm, p, wp) {
+    const tool = state.neighborTool;
+    const crop = p.cropId ? CROPS.find(c => c.id === p.cropId) : null;
+    const isRipe = crop && p.progress >= crop.time;
+
+    if (tool === 'steal') {
+      if (!isRipe) { showToast('Cây này chưa chín để hái trộm!'); return; }
+      if (p.stolenCount >= 3) { showToast('Bạn đã hái hết phần có thể trộm ở ô này!'); return; }
+      if (checkDogBite(farm, wp)) return;
+      p.stolenCount = (p.stolenCount || 0) + 1;
+      const amt = 3;
+      state.inventory.crops[crop.id] = (state.inventory.crops[crop.id] || 0) + amt;
+      addExp(12);
+      advanceQuest('q5', amt);
+      AudioFX.play('coin');
+      spawnFloat(wp.x, wp.y - 20, `🥷 Trộm +${amt} ${crop.icon}`, '#fde047');
+      addLog(`Bạn đã hái trộm ${amt} ${crop.name} của ${farm.name}.`);
+    } else if (tool === 'water') {
+      if (!p.watered) {
+        p.watered = true; state.player.gold += 25; addExp(10); AudioFX.play('water');
+        spawnFloat(wp.x, wp.y - 16, '💧 Tưới giúp +25🪙 +10 EXP', '#38bdf8');
+      } else showToast('Ô này đã được tưới rồi!');
+    } else if (tool === 'weed') {
+      if (p.weed) {
+        p.weed = false; state.player.gold += 30; addExp(10); AudioFX.play('click');
+        spawnFloat(wp.x, wp.y - 16, '🌿 Nhổ cỏ giúp +30🪙', '#4ade80');
+      } else showToast('Ô này không có cỏ!');
+    } else if (tool === 'pest') {
+      if (p.pest) {
+        p.pest = false; state.player.gold += 30; addExp(10); AudioFX.play('click');
+        spawnFloat(wp.x, wp.y - 16, '🧴 Diệt sâu giúp +30🪙', '#facc15');
+      } else showToast('Ô này không có sâu!');
+    } else if (tool === 'tease') {
+      if (!farm.dogId) { showToast('Nhà này không có chó canh vườn!'); return; }
+      farm.dogDistractedUntil = Date.now() + 30000;
+      AudioFX.play('bark');
+      spawnFloat(wp.x, wp.y - 20, '🦴 Chó đã bận gặm xương 30s!', '#86efac');
+      showToast(`🦴 Đã ném xương đánh lạc hướng chó nhà ${farm.name} trong 30 giây!`);
+    } else if (tool === 'drop_pest') {
+      p.pest = true; AudioFX.play('click');
+      spawnFloat(wp.x, wp.y - 16, '🐛 Đã thả sâu phá phách!', '#fb7185');
+      addLog(`Bạn đã lén thả sâu vào vườn nhà ${farm.name}.`);
+    } else if (tool === 'plant_weed') {
+      p.weed = true; AudioFX.play('click');
+      spawnFloat(wp.x, wp.y - 16, '🌿 Đã gieo cỏ dại!', '#fb923c');
+      addLog(`Bạn đã gieo cỏ dại sang vườn nhà ${farm.name}.`);
+    }
+  }
+
+  function autoCareAll() {
+    if (state.visitingId) return;
+    let count = 0;
+    const farm = state.farm;
+    for (let i = 0; i < farm.plots.length; i++) {
+      const p = farm.plots[i];
+      if (!p.unlocked) continue;
+      const g = getPlotGeom(i);
+      const crop = p.cropId ? CROPS.find(c => c.id === p.cropId) : null;
+      if (crop && p.progress >= crop.time) {
+        const yieldAmt = crop.yieldAmt + (p.redSoil ? 4 : 0);
+        state.inventory.crops[crop.id] = (state.inventory.crops[crop.id] || 0) + yieldAmt;
+        addExp(crop.exp);
+        advanceQuest('q2', yieldAmt);
+        advanceQuest('w1', yieldAmt);
+        if (crop.id === 'caynoel') advanceQuest('e1', 1);
+        p.cropId = null; p.progress = 0; p.weed = false; p.pest = false; p.watered = false;
+        spawnFloat(g.cx, g.cy - 20, `+${yieldAmt} ${crop.icon}`, '#fde047');
+        count++;
+      } else if (p.cropId) {
+        if (!p.watered) { p.watered = true; count++; }
+        if (p.weed) { p.weed = false; count++; }
+        if (p.pest) { p.pest = false; count++; }
+      }
+    }
+    // Clean all poops
+    if (farm.poops.length > 0) {
+      const pc = farm.poops.length;
+      farm.poops = [];
+      state.player.gold += pc * 35;
+      addExp(pc * 12);
+      advanceQuest('q3', pc);
+      count += pc;
+    }
+    // Cure sick & harvest ready animals
+    for (const an of farm.animals) {
+      const cat = ANIMALS_CATALOG.find(c => c.id === an.id);
+      if (an.sick) { an.sick = false; advanceQuest('q4', 1); count++; }
+      if (an.progress >= cat.time) {
+        an.progress = 0;
+        state.inventory.animalProducts[an.id] = (state.inventory.animalProducts[an.id] || 0) + 2;
+        addExp(cat.exp);
+        advanceQuest('q4', 1);
+        count++;
+      }
+    }
+    if (count > 0) {
+      AudioFX.play('fanfare');
+      showToast(`✨ Chăm nhanh hoàn tất (${count} thao tác thu hoạch, tưới, dọn chuồng)!`);
+      updateHUD(); saveState();
+    } else {
+      showToast('✨ Nông trại của bạn đang rất sạch đẹp, chưa có cây chín để thu!');
+    }
+  }
+
+  // Canvas pointer events
+  canvas.addEventListener('pointerdown', e => {
+    const rect = canvas.getBoundingClientRect();
+    const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    if (studioPreview) {
+      const hit = hitTestWorld(w.x, w.y);
+      if (hit && hit.type === 'drag') {
+        draggingObj = hit.key;
+        dragStart = { wx: w.x, wy: w.y, origX: state.theme.offsets[hit.key].x, origY: state.theme.offsets[hit.key].y };
+        return;
+      }
+    }
+    handleCanvasClick(w.x, w.y);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const w = screenToWorld(sx, sy);
+
+    if (draggingObj && dragStart) {
+      state.theme.offsets[draggingObj].x = Math.round(dragStart.origX + (w.x - dragStart.wx));
+      state.theme.offsets[draggingObj].y = Math.round(dragStart.origY + (w.y - dragStart.wy));
+      return;
+    }
+
+    const hit = hitTestWorld(w.x, w.y);
+    hoverInfo = hit;
+    const tip = document.getElementById('hoverTooltip');
+    if (!hit || hit.type === 'drag') { tip.style.display = 'none'; return; }
+
+    const farm = getActiveFarm();
+    let html = '';
+    if (hit.type === 'plot') {
+      const p = farm.plots[hit.index];
+      if (!p.unlocked) html = `<strong>Ô đất #${hit.index + 1}</strong><br/>🔒 Chưa mở khóa`;
+      else if (!p.cropId) html = `<strong>Ô đất #${hit.index + 1}</strong> ${p.redSoil ? '⭐ Đất Đỏ' : ''}<br/>Đất trống — bấm để gieo hạt`;
+      else {
+        const crop = CROPS.find(c => c.id === p.cropId);
+        const pct = Math.min(100, Math.floor((p.progress / crop.time) * 100));
+        const rem = p.progress >= crop.time ? '✨ Đã chín — bấm để thu!' : `Còn ${fmtTime((crop.time - p.progress) / state.speed)}`;
+        html = `<strong>${crop.icon} ${crop.name}</strong> (${pct}%)<br/>${rem}`;
+        if (!p.watered) html += `<br/>💧 Cần tưới nước`;
+        if (p.weed) html += `<br/>🌿 Có cỏ dại`;
+        if (p.pest) html += `<br/>🐛 Có sâu bệnh`;
+      }
+    } else if (hit.type === 'animal') {
+      const an = farm.animals[hit.index];
+      const cat = ANIMALS_CATALOG.find(c => c.id === an.id);
+      const rem = an.progress >= cat.time ? `✨ Sẵn sàng thu ${cat.prodName}!` : `Còn ${fmtTime((cat.time - an.progress) / state.speed)}`;
+      html = `<strong>${cat.icon} ${cat.name}</strong><br/>${an.sick ? '💊 Đang bị ốm! Bấm để chữa' : rem}`;
+    } else if (hit.type === 'fish') {
+      const f = farm.pond[hit.index];
+      const cat = FISH_CATALOG.find(c => c.id === f.id);
+      html = `<strong>${cat.icon} ${cat.name}</strong><br/>${f.progress >= cat.time ? '✨ Đã lớn — bấm để vớt!' : 'Còn ' + fmtTime((cat.time - f.progress) / state.speed)}`;
+    } else if (hit.type === 'poop') {
+      html = `<strong>💩 Phân thú</strong><br/>Bấm để dọn sạch (+35🪙 +12 EXP)`;
+    }
+
+    if (html) {
+      tip.innerHTML = html;
+      tip.style.display = 'block';
+      tip.style.left = Math.min(W - 240, sx + 16) + 'px';
+      tip.style.top = Math.max(12, sy - 16) + 'px';
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (draggingObj) { draggingObj = null; dragStart = null; saveState(); }
+  });
+
+  // ==================== UI & HUD RENDERING ====================
+  function updateHUD() {
+    const pl = state.player;
+    document.getElementById('playerLevel').textContent = pl.level;
+    document.getElementById('expText').textContent = `${fmtNum(pl.exp)} / ${fmtNum(pl.expMax)}`;
+    document.getElementById('expFill').style.width = Math.min(100, (pl.exp / pl.expMax) * 100) + '%';
+    document.getElementById('goldText').textContent = fmtNum(pl.gold);
+    document.getElementById('diamondText').textContent = fmtNum(pl.diamonds);
+
+    const unlockedCount = state.farm.plots.filter(p => p.unlocked).length;
+    document.getElementById('landText').textContent = `${unlockedCount}/18 ô`;
+
+    // Barn total items
+    const barnCount =
+      Object.values(state.inventory.crops).reduce((a, b) => a + b, 0) +
+      Object.values(state.inventory.animalProducts).reduce((a, b) => a + b, 0) +
+      Object.values(state.inventory.fish).reduce((a, b) => a + b, 0);
+    document.getElementById('badgeBarn').textContent = barnCount;
+
+    // Quest claimable badge
+    const allQ = [...state.quests.daily, ...state.quests.weekly, ...state.quests.monthly, ...state.quests.events, ...state.quests.achievements];
+    const qReady = allQ.filter(q => q.cur >= q.max && !q.claimed).length;
+    const bq = document.getElementById('badgeQuests');
+    bq.textContent = qReady;
+    bq.style.display = qReady > 0 ? 'flex' : 'none';
+
+    // Gifts badge
+    const lvReady = Math.max(0, Math.floor(pl.level / 2) - state.gifts.claimedLevels.length);
+    const giftBadge = lvReady + (state.gifts.checkedToday ? 0 : 1) + state.gifts.freeSpins;
+    const bg = document.getElementById('badgeGifts');
+    bg.textContent = giftBadge;
+    bg.style.display = giftBadge > 0 ? 'flex' : 'none';
+
+    // Neighbors with ripe crops
+    const nbRipe = state.neighbors.filter(n => n.plots.some(p => {
+      if (!p.cropId) return false;
+      const c = CROPS.find(x => x.id === p.cropId);
+      return c && p.progress >= c.time;
+    })).length;
+    document.getElementById('badgeNeighbors').textContent = nbRipe;
+
+    // Pond pill
+    const farm = getActiveFarm();
+    const readyFish = farm.pond.filter(f => {
+      const c = FISH_CATALOG.find(x => x.id === f.id);
+      return c && f.progress >= c.time;
+    }).length;
+    document.getElementById('pondPillText').innerHTML =
+      `Hồ Cá (${farm.pond.length}/6)` + (readyFish > 0 ? ` · <span class="pond-ready">✨ ${readyFish} thu!</span>` : '');
+
+    // Quick time/season icons
+    const tm = getEffectiveTimeMode();
+    document.getElementById('btnQuickTime').textContent = tm === 'night' ? '🌙' : (tm === 'sunset' ? '🌆' : '☀️');
+    const sIcons = { spring: '🌸', summer: '☀️', autumn: '🍁', winter: '❄️' };
+    document.getElementById('btnQuickSeason').textContent = sIcons[state.theme.season] || '🌸';
+
+    // Neighbor Banner
+    const banner = document.getElementById('neighborBanner');
+    if (state.visitingId) {
+      const nb = getActiveFarm();
+      banner.classList.add('show');
+      document.getElementById('nbBannerAvatar').textContent = nb.avatar;
+      document.getElementById('nbBannerAvatar').style.background = nb.bg;
+      document.getElementById('nbBannerTitle').textContent = `Đang thăm: ${nb.name} (Lv.${nb.lv}) · ${nb.plots.filter(x => x.unlocked).length}/18 ô`;
+      const dog = DOGS_CATALOG.find(d => d.id === nb.dogId);
+      document.getElementById('nbBannerSub').textContent = dog
+        ? `🐕 Có ${dog.name} canh vườn — cẩn thận khi hái trộm hoặc dùng Chọc chó!`
+        : '🌿 Không có chó canh vườn — thoải mái ghé thăm!';
+      document.getElementById('btnReturnHomeFromDrawer').style.display = 'block';
+    } else {
+      banner.classList.remove('show');
+      document.getElementById('btnReturnHomeFromDrawer').style.display = 'none';
+    }
+
+    renderToolbar();
+  }
+
+  function renderToolbar() {
+    const dock = document.getElementById('bottomDock');
+    if (state.visitingId) {
+      const tools = [
+        { id: 'steal', icon: '🖐️', label: 'Trộm', cls: 'amber' },
+        { id: 'water', icon: '🚿', label: 'Tưới', cls: 'blue' },
+        { id: 'weed', icon: '🌿', label: 'Cỏ', cls: '' },
+        { id: 'pest', icon: '🧴', label: 'Sâu', cls: 'red' },
+        { id: 'tease', icon: '🦴', label: 'Chọc chó', cls: 'amber' },
+        { id: 'drop_pest', icon: '🐛', label: 'Thả sâu', cls: 'red' },
+        { id: 'plant_weed', icon: '🌱', label: 'Gieo cỏ', cls: '' }
+      ];
+      dock.innerHTML = tools.map(t => `
+        <button class="tool-btn ${state.neighborTool === t.id ? 'active' : ''}" data-ntool="${t.id}" title="${t.label}">
+          <span>${t.icon}</span>
+          <span class="tool-label ${t.cls}">${t.label}</span>
+        </button>
+      `).join('');
+      dock.querySelectorAll('[data-ntool]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.neighborTool = btn.dataset.ntool;
+          AudioFX.play('click');
+          renderToolbar();
+        });
+      });
+    } else {
+      const sc = CROPS.find(c => c.id === state.selectedSeed) || CROPS[0];
+      const scQty = state.inventory.seeds[sc.id] || 0;
+      const tools = [
+        { id: 'select', icon: '👆', label: 'Chọn' },
+        { id: 'shovel', icon: '⛏️', label: 'Xẻng' },
+        { id: 'seed', icon: '🛍️', label: `${sc.name} (${scQty})` },
+        { id: 'water', icon: '🚿', label: 'Tưới' },
+        { id: 'weed', icon: '🌿', label: 'Cỏ' },
+        { id: 'pest', icon: '🧴', label: 'Sâu' },
+        { id: 'fert', icon: '🧪', label: 'Phân' },
+        { id: 'autocare', icon: '🪄', label: 'Nhanh' },
+        { id: 'harvest', icon: '🖐️', label: 'Thu' }
+      ];
+      dock.innerHTML = tools.map(t => `
+        <button class="tool-btn ${state.tool === t.id ? 'active' : ''}" data-tool="${t.id}" title="${t.label}">
+          <span>${t.icon}</span>
+          <span class="tool-label">${t.label}</span>
+        </button>
+      `).join('');
+      dock.querySelectorAll('[data-tool]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.tool;
+          AudioFX.play('click');
+          if (id === 'autocare') { autoCareAll(); return; }
+          if (id === 'seed') {
+            if (state.tool === 'seed') toggleSeedPopover();
+            else { state.tool = 'seed'; toggleSeedPopover(true); }
+          } else {
+            state.tool = id;
+            toggleSeedPopover(false);
+          }
+          renderToolbar();
+        });
+      });
+    }
+  }
+
+  function toggleSeedPopover(force) {
+    const pop = document.getElementById('seedPopover');
+    const willOpen = typeof force === 'boolean' ? force : !pop.classList.contains('open');
+    if (!willOpen) { pop.classList.remove('open'); return; }
+    const grid = document.getElementById('seedPopGrid');
+    const owned = CROPS.filter(c => (state.inventory.seeds[c.id] || 0) > 0);
+    if (owned.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;font-size:12px;color:#785b42;padding:12px;">Túi hạt giống đang trống! Bấm "+ Mua thêm" để vào Cửa Hàng.</div>`;
+    } else {
+      grid.innerHTML = owned.map(c => `
+        <div class="seed-pop-item ${state.selectedSeed === c.id ? 'active' : ''}" data-pickseed="${c.id}">
+          <div style="font-size:22px;">${c.icon}</div>
+          <div>${c.name}</div>
+          <div style="color:#15803d;">Có: ${state.inventory.seeds[c.id]}</div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('[data-pickseed]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.selectedSeed = el.dataset.pickseed;
+          state.tool = 'seed';
+          AudioFX.play('click');
+          pop.classList.remove('open');
+          renderToolbar();
+        });
+      });
+    }
+    pop.classList.add('open');
+  }
+
+  // ==================== ADMIN THEME STUDIO ====================
+  let activeStudioTab = 'bg';
+  function openStudio(open = true) {
+    const d = document.getElementById('studioDrawer');
+    if (open) {
+      document.getElementById('neighborsDrawer').classList.remove('open');
+      d.classList.add('open');
+      renderStudioTab();
+    } else {
+      d.classList.remove('open');
+      studioPreview = false;
+    }
+  }
+
+  function renderStudioTab() {
+    document.querySelectorAll('#studioTabs .studio-tab').forEach(b => {
+      b.classList.toggle('active', b.dataset.stab === activeStudioTab);
+    });
+    const el = document.getElementById('studioTabContent');
+    const th = state.theme;
+
+    if (activeStudioTab === 'bg') {
+      const times = [
+        ['auto', '🕒 Tự động'], ['dawn', '🌅 Bình minh'], ['day', '☀️ Ban ngày'],
+        ['sunset', '🌇 Hoàng hôn'], ['night', '🌙 Ban đêm']
+      ];
+      const seasons = [
+        ['spring', '🌸 Mùa Xuân'], ['summer', '☀️ Mùa Hạ'], ['autumn', '🍁 Mùa Thu'], ['winter', '❄️ Mùa Đông']
+      ];
+      const regions = [
+        ['village', '🏡 Làng Quê'], ['hcm', '🏙️ TP.HCM'], ['hanoi', '🏛️ Hà Nội'],
+        ['danang', '🌉 Đà Nẵng'], ['snow', '🏔️ Băng Tuyết'], ['volcano', '🌋 Núi Lửa'],
+        ['island', '🏝️ Đảo Xa'], ['sky', '☁️ Chỉ Bầu Trời']
+      ];
+      el.innerHTML = `
+        <div class="studio-box">
+          <div class="studio-box-title">🌗 Thời Gian (Ngày &amp; Đêm)</div>
+          <div class="chip-grid">
+            ${times.map(([k, l]) => `<button class="chip-btn ${th.timeMode === k ? 'active' : ''}" data-set="timeMode" data-val="${k}">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="studio-box" style="margin-top:8px;">
+          <div class="studio-box-title">🍃 Sắc Thái Theo Mùa</div>
+          <div class="chip-grid">
+            ${seasons.map(([k, l]) => `<button class="chip-btn ${th.season === k ? 'active' : ''}" data-set="season" data-val="${k}">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="studio-box" style="margin-top:8px;">
+          <div class="studio-box-title">🗺️ Hậu Cảnh Vùng Miền / Chủ Đề</div>
+          <div class="chip-grid">
+            ${regions.map(([k, l]) => `<button class="chip-btn ${th.region === k ? 'active' : ''}" data-set="region" data-val="${k}">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="studio-box" style="margin-top:8px;">
+          <label class="check-row"><input type="checkbox" id="chkSkyMotion" ${th.skyMotion ? 'checked' : ''} /> ✨ Bật chuyển động bầu trời (Mây, Chim, Sao, Đom đóm)</label>
+          <label class="check-row"><input type="checkbox" id="chkBackWater" ${th.backWater ? 'checked' : ''} /> 🌊 Hiện lớp Mặt Nước Phía Sau (tùy chọn)</label>
+        </div>
+      `;
+      el.querySelectorAll('[data-set]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.theme[btn.dataset.set] = btn.dataset.val;
+          AudioFX.play('click');
+          renderStudioTab();
+          updateHUD();
+        });
+      });
+      document.getElementById('chkSkyMotion').addEventListener('change', e => { state.theme.skyMotion = e.target.checked; });
+      document.getElementById('chkBackWater').addEventListener('change', e => { state.theme.backWater = e.target.checked; });
+    } else if (activeStudioTab === 'house') {
+      el.innerHTML = `<div class="studio-box"><div class="studio-box-title">🛖 Kiểu Nhà Nông Trại</div><div class="chip-grid">
+        <button class="chip-btn ${th.houseStyle === 'thatch' ? 'active' : ''}" data-hs="thatch">🛖 Nhà Lá Cổ Điển</button>
+        <button class="chip-btn ${th.houseStyle === 'villa' ? 'active' : ''}" data-hs="villa">🏠 Biệt Thự Mái Đỏ</button>
+      </div></div>` + makeOffsetSliders('house', 'Vị trí & Tỉ lệ Nhà');
+      el.querySelectorAll('[data-hs]').forEach(b => b.addEventListener('click', () => { th.houseStyle = b.dataset.hs; renderStudioTab(); }));
+      bindOffsetSliders('house');
+    } else if (activeStudioTab === 'soil') {
+      el.innerHTML = `<div class="studio-box"><div class="studio-box-title">🟫 Phong Cách Đất</div><div class="chip-grid">
+        <button class="chip-btn ${th.soilStyle === 'rich' ? 'active' : ''}" data-ss="rich">Đất Phù Sa</button>
+        <button class="chip-btn ${th.soilStyle === 'dark' ? 'active' : ''}" data-ss="dark">Đất Đen Bazan</button>
+      </div></div>` + makeOffsetSliders('plots', 'Vị trí & Tỉ lệ Ruộng Đất');
+      el.querySelectorAll('[data-ss]').forEach(b => b.addEventListener('click', () => { th.soilStyle = b.dataset.ss; renderStudioTab(); }));
+      bindOffsetSliders('plots');
+    } else if (activeStudioTab === 'pen') {
+      el.innerHTML = `<div class="studio-box"><div class="studio-box-title">🐑 Hàng Rào Chuồng</div><div class="chip-grid">
+        <button class="chip-btn ${th.penStyle === 'wood' ? 'active' : ''}" data-ps="wood">🪵 Gỗ Tự Nhiên</button>
+        <button class="chip-btn ${th.penStyle === 'white' ? 'active' : ''}" data-ps="white">⬜ Hàng Rào Trắng</button>
+        <button class="chip-btn ${th.penStyle === 'stone' ? 'active' : ''}" data-ps="stone">🪨 Đá Xám</button>
+      </div></div>` + makeOffsetSliders('pen', 'Vị trí & Tỉ lệ Chuồng');
+      el.querySelectorAll('[data-ps]').forEach(b => b.addEventListener('click', () => { th.penStyle = b.dataset.ps; renderStudioTab(); }));
+      bindOffsetSliders('pen');
+    } else if (activeStudioTab === 'pond') {
+      el.innerHTML = `<div class="studio-box"><div class="studio-box-title">🐟 Màu Nước Hồ Cá</div><div class="chip-grid">
+        <button class="chip-btn ${th.pondStyle === 'river' ? 'active' : ''}" data-pnd="river">🏞️ Sông Quê</button>
+        <button class="chip-btn ${th.pondStyle === 'crystal' ? 'active' : ''}" data-pnd="crystal">💎 Xanh Ngọc</button>
+        <button class="chip-btn ${th.pondStyle === 'lotus' ? 'active' : ''}" data-pnd="lotus">🪷 Hồ Sen</button>
+      </div></div>` + makeOffsetSliders('pond', 'Vị trí & Tỉ lệ Hồ Cá');
+      el.querySelectorAll('[data-pnd]').forEach(b => b.addEventListener('click', () => { th.pondStyle = b.dataset.pnd; renderStudioTab(); }));
+      bindOffsetSliders('pond');
+    } else if (activeStudioTab === 'dog') {
+      el.innerHTML = makeOffsetSliders('dog', 'Vị trí & Tỉ lệ Chuồng Chó');
+      bindOffsetSliders('dog');
+    } else if (activeStudioTab === 'layer') {
+      el.innerHTML = `<div class="studio-box"><div class="studio-box-title">📑 Chế Độ Bố Cục Trực Quan</div>
+        <p style="font-size:11.5px;margin:4px 0 8px;">Bật khung định vị để kéo thả trực tiếp từng khu vực trên bản đồ.</p>
+        <button class="btn-green" id="btnTogglePreviewInline" style="width:100%;">${studioPreview ? '✅ Đang bật khung kéo thả' : '👁 Bật khung kéo thả'}</button>
+      </div>`;
+      document.getElementById('btnTogglePreviewInline').addEventListener('click', () => {
+        studioPreview = !studioPreview;
+        renderStudioTab();
+      });
+    } else if (activeStudioTab === 'cheat') {
+      el.innerHTML = `<div class="studio-box"><div class="studio-box-title">⚡ Công Cụ Quản Trị (Test Nhanh)</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button class="btn-green" id="admGold">+100.000 Vàng &amp; +50 💎</button>
+          <button class="btn-amber" id="admRipe">✨ Làm chín tất cả cây, thú &amp; cá</button>
+          <button class="btn-outline" id="admRedSoil">⭐ Nâng cấp toàn bộ 18 ô Đất Đỏ</button>
+        </div>
+      </div>`;
+      document.getElementById('admGold').addEventListener('click', () => {
+        state.player.gold += 100000; state.player.diamonds += 50;
+        AudioFX.play('coin'); showToast('Đã cộng +100.000 Vàng và +50 Kim cương!'); updateHUD(); saveState();
+      });
+      document.getElementById('admRipe').addEventListener('click', () => {
+        state.farm.plots.forEach(p => { const c = CROPS.find(x => x.id === p.cropId); if (c) p.progress = c.time; });
+        state.farm.animals.forEach(a => { const c = ANIMALS_CATALOG.find(x => x.id === a.id); if (c) a.progress = c.time; });
+        state.farm.pond.forEach(f => { const c = FISH_CATALOG.find(x => x.id === f.id); if (c) f.progress = c.time; });
+        AudioFX.play('fanfare'); showToast('✨ Toàn bộ nông trại đã chín rực rỡ!'); updateHUD(); saveState();
+      });
+      document.getElementById('admRedSoil').addEventListener('click', () => {
+        state.farm.plots.forEach(p => { p.unlocked = true; p.redSoil = true; });
+        AudioFX.play('fanfare'); showToast('⭐ Đã nâng cấp toàn bộ 18 ô thành Đất Đỏ!'); updateHUD(); saveState();
+      });
+    }
+  }
+
+  function makeOffsetSliders(key, title) {
+    const o = state.theme.offsets[key];
+    return `<div class="studio-box" style="margin-top:8px;">
+      <div class="studio-box-title">📐 ${title}</div>
+      <div style="font-size:11px;">Trục X: <strong id="valX_${key}">${o.x}</strong></div>
+      <input type="range" id="rngX_${key}" min="-220" max="220" value="${o.x}" style="width:100%;" />
+      <div style="font-size:11px;">Trục Y: <strong id="valY_${key}">${o.y}</strong></div>
+      <input type="range" id="rngY_${key}" min="-160" max="160" value="${o.y}" style="width:100%;" />
+      <div style="font-size:11px;">Phóng to: <strong id="valS_${key}">${o.scale.toFixed(2)}x</strong></div>
+      <input type="range" id="rngS_${key}" min="0.7" max="1.35" step="0.05" value="${o.scale}" style="width:100%;" />
+    </div>`;
+  }
+  function bindOffsetSliders(key) {
+    const o = state.theme.offsets[key];
+    document.getElementById('rngX_' + key).addEventListener('input', e => { o.x = +e.target.value; document.getElementById('valX_' + key).textContent = o.x; });
+    document.getElementById('rngY_' + key).addEventListener('input', e => { o.y = +e.target.value; document.getElementById('valY_' + key).textContent = o.y; });
+    document.getElementById('rngS_' + key).addEventListener('input', e => { o.scale = +e.target.value; document.getElementById('valS_' + key).textContent = o.scale.toFixed(2) + 'x'; });
+  }
+
+  // ==================== NEIGHBORS DRAWER ====================
+  let nbTab = 'list';
+  function openNeighbors(open = true) {
+    const d = document.getElementById('neighborsDrawer');
+    if (open) {
+      document.getElementById('studioDrawer').classList.remove('open');
+      studioPreview = false;
+      d.classList.add('open');
+      renderNeighborsDrawer();
+    } else {
+      d.classList.remove('open');
+    }
+  }
+
+  function renderNeighborsDrawer() {
+    document.getElementById('nbTabList').classList.toggle('active', nbTab === 'list');
+    document.getElementById('nbTabLog').classList.toggle('active', nbTab === 'log');
+    const c = document.getElementById('neighborsContent');
+
+    if (nbTab === 'log') {
+      c.innerHTML = state.logs.map(l => `
+        <div style="background:#fff;border:1px solid #ead8bc;border-radius:10px;padding:7px 9px;font-size:11.5px;">
+          <span style="font-weight:800;color:#b45309;">[${l.time}]</span> ${l.text}
+        </div>
+      `).join('');
+      return;
+    }
+
+    c.innerHTML = state.neighbors.map(n => {
+      const ripeCount = n.plots.filter(p => { const cr = CROPS.find(x => x.id === p.cropId); return cr && p.progress >= cr.time; }).length;
+      const dryCount = n.plots.filter(p => p.unlocked && p.cropId && !p.watered).length;
+      const sickCount = n.animals.filter(a => a.sick).length;
+      return `
+        <div class="neighbor-card ${state.visitingId === n.id ? 'visiting' : ''}" data-visit="${n.id}">
+          <div class="nb-avatar" style="background:${n.bg};">${n.avatar}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <strong style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${n.name}</strong>
+              <span class="nb-lv">Lv.${n.lv}</span>
+            </div>
+            <div class="nb-tags">
+              ${ripeCount > 0 ? `<span class="nb-tag">🍏 ${ripeCount} chín</span>` : ''}
+              ${dryCount > 0 ? `<span class="nb-tag water">💧 ${dryCount}</span>` : ''}
+              ${sickCount > 0 ? `<span class="nb-tag sick">💊 ${sickCount}</span>` : ''}
+              ${n.dogId ? `<span class="nb-tag dog">🐕</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    c.querySelectorAll('[data-visit]').forEach(card => {
+      card.addEventListener('click', () => {
+        state.visitingId = card.dataset.visit;
+        AudioFX.play('click');
+        renderNeighborsDrawer();
+        updateHUD();
+        showToast(`Đã ghé thăm nông trại của ${getActiveFarm().name}!`);
+      });
+    });
+  }
+
+  // ==================== MODALS (SHOP, BARN, QUESTS, GIFTS) ====================
+  let currentModal = null;
+  let currentSubTab = '';
+  let shopSearch = '';
+  let shopFilter = 'all';
+  let shopOnlyUnlocked = false;
+
+  function openModal(type, subTab = '') {
+    currentModal = type;
+    currentSubTab = subTab;
+    document.getElementById('modalBackdrop').classList.add('open');
+    toggleSeedPopover(false);
+    renderModal();
+  }
+  function closeModal() {
+    document.getElementById('modalBackdrop').classList.remove('open');
+    currentModal = null;
+  }
+
+  function renderModal() {
+    if (!currentModal) return;
+    if (currentModal === 'shop') renderShopModal();
+    else if (currentModal === 'barn') renderBarnModal();
+    else if (currentModal === 'quests') renderQuestsModal();
+    else if (currentModal === 'gifts') renderGiftsModal();
+  }
+
+  // ---------- SHOP MODAL ----------
+  function renderShopModal() {
+    const tab = currentSubTab || 'seeds';
+    document.getElementById('modalTitle').textContent = '🏪 Cửa Hàng Nông Trại';
+    const tabs = [
+      ['seeds', '🌱 Hạt giống'], ['fert', '✨ Phân bón'], ['dogs', '🐕 Chó'],
+      ['animals', '🐑 Chăn nuôi'], ['pond', '🐟 Hồ Cá']
+    ];
+    document.getElementById('modalTabs').innerHTML = tabs.map(([id, lb]) =>
+      `<button class="modal-tab ${tab === id ? 'active' : ''}" data-mtab="${id}">${lb}</button>`
+    ).join('');
+    document.querySelectorAll('#modalTabs .modal-tab').forEach(b => b.addEventListener('click', () => {
+      currentSubTab = b.dataset.mtab; AudioFX.play('click'); renderModal();
+    }));
+
+    const content = document.getElementById('modalContent');
+    if (tab === 'seeds') {
+      const list = CROPS.filter(c => {
+        if (shopSearch && !c.name.toLowerCase().includes(shopSearch.toLowerCase())) return false;
+        if (shopOnlyUnlocked && c.lv > state.player.level) return false;
+        if (shopFilter === 'novice') return c.lv <= 5;
+        if (shopFilter === 'mid') return c.lv >= 6 && c.lv <= 15;
+        if (shopFilter === 'high') return c.lv >= 16;
+        if (shopFilter === 'red') return c.redSoil;
+        return true;
+      });
+      content.innerHTML = `
+        <div class="shop-search-row">
+          <input class="shop-search" id="inpShopSearch" placeholder="🔍 Tìm tên hạt giống (vd: Dâu tây, Cà rốt, Sầu riêng...)" value="${shopSearch}" />
+          <label style="font-size:12.5px;font-weight:700;cursor:pointer;"><input type="checkbox" id="chkUnlocked" ${shopOnlyUnlocked ? 'checked' : ''} /> Đủ cấp (Lv.${state.player.level})</label>
+        </div>
+        <div class="filter-pills">
+          ${[['all','🌟 Tất cả'],['novice','🌱 Tân thủ (Lv.0–5)'],['mid','🌿 Trung cấp (Lv.6–15)'],['high','🌳 Cao cấp (Lv.16+)'],['red','★ Đất Đỏ']].map(([k, l]) =>
+            `<button class="filter-pill ${shopFilter === k ? 'active' : ''}" data-sfilt="${k}">${l}</button>`
+          ).join('')}
+        </div>
+        <div class="card-grid-4">
+          ${list.map(c => {
+            const owned = state.inventory.seeds[c.id] || 0;
+            const profit = c.yieldAmt * c.sell - c.price;
+            const locked = c.lv > state.player.level;
+            return `<div class="item-card ${c.redSoil ? 'red-soil' : ''}">
+              <span class="lv-tag">Lv.${c.lv}</span>
+              <div class="item-art">${c.icon}</div>
+              <div class="item-title">${c.name} ${c.redSoil ? '★' : ''}</div>
+              <div class="item-meta">
+                ⏱ ${fmtTime(c.time)} · 1 vụ · +${c.exp} EXP<br/>
+                🧺 ~${c.yieldAmt} quả · Lãi ~+${fmtNum(profit)}🪙<br/>
+                Giá: <strong>${fmtNum(c.price)}</strong> 🪙 ${owned > 0 ? `<span style="color:#15803d;">(Có ${owned})</span>` : ''}
+              </div>
+              <div style="display:flex;gap:4px;width:100%;margin-top:auto;">
+                <button class="btn-green" data-buyseed="${c.id}" data-qty="1" ${locked ? 'disabled' : ''}>Mua x1</button>
+                <button class="btn-amber" data-buyseed="${c.id}" data-qty="10" ${locked ? 'disabled' : ''}>x10</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+      document.getElementById('inpShopSearch').addEventListener('input', e => { shopSearch = e.target.value; renderShopModal(); });
+      document.getElementById('chkUnlocked').addEventListener('change', e => { shopOnlyUnlocked = e.target.checked; renderShopModal(); });
+      content.querySelectorAll('[data-sfilt]').forEach(b => b.addEventListener('click', () => { shopFilter = b.dataset.sfilt; renderShopModal(); }));
+      content.querySelectorAll('[data-buyseed]').forEach(b => b.addEventListener('click', () => {
+        const c = CROPS.find(x => x.id === b.dataset.buyseed);
+        const qty = +b.dataset.qty;
+        const cost = c.price * qty;
+        if (state.player.gold < cost) { showToast('Không đủ Vàng!'); AudioFX.play('error'); return; }
+        state.player.gold -= cost;
+        state.inventory.seeds[c.id] = (state.inventory.seeds[c.id] || 0) + qty;
+        state.selectedSeed = c.id;
+        state.tool = 'seed';
+        AudioFX.play('coin');
+        showToast(`Đã mua ${qty} hạt ${c.name}!`);
+        updateHUD(); saveState(); renderShopModal();
+      }));
+    } else if (tab === 'fert') {
+      content.innerHTML = `<div class="card-grid-4">
+        ${FERTILIZERS.map(f => `
+          <div class="item-card">
+            <div class="item-art">${f.icon}</div>
+            <div class="item-title">${f.name}</div>
+            <div class="item-meta">${f.desc}<br/>Giá: <strong>${fmtNum(f.price)}</strong> 🪙 (Có ${state.inventory.items[f.id] || 0})</div>
+            <button class="btn-green" data-buyfert="${f.id}">Chọn mua</button>
+          </div>
+        `).join('')}
+        <div class="item-card red-soil">
+          <div class="item-art">⭐</div>
+          <div class="item-title">Gói Nâng Cấp Đất Đỏ</div>
+          <div class="item-meta">Tăng +20% tốc độ &amp; +4 sản lượng. Dùng Xẻng bấm vào đất trống!<br/>Giá: <strong>5.000</strong> 🪙 (Có ${state.inventory.items.redsoil_kit || 0})</div>
+          <button class="btn-green" id="btnBuyRedSoil">Chọn mua</button>
+        </div>
+      </div>`;
+      content.querySelectorAll('[data-buyfert]').forEach(b => b.addEventListener('click', () => {
+        const f = FERTILIZERS.find(x => x.id === b.dataset.buyfert);
+        if (state.player.gold < f.price) { showToast('Không đủ Vàng!'); return; }
+        state.player.gold -= f.price;
+        state.inventory.items[f.id] = (state.inventory.items[f.id] || 0) + 1;
+        AudioFX.play('coin'); showToast(`Đã mua 1 ${f.name}!`); updateHUD(); saveState(); renderShopModal();
+      }));
+      document.getElementById('btnBuyRedSoil').addEventListener('click', () => {
+        if (state.player.gold < 5000) { showToast('Không đủ Vàng!'); return; }
+        state.player.gold -= 5000;
+        state.inventory.items.redsoil_kit = (state.inventory.items.redsoil_kit || 0) + 1;
+        AudioFX.play('coin'); showToast('Đã mua 1 Gói Đất Đỏ!'); updateHUD(); saveState(); renderShopModal();
+      });
+    } else if (tab === 'dogs') {
+      content.innerHTML = `<div class="card-grid-4">
+        ${DOGS_CATALOG.map(d => {
+          const active = state.farm.dogId === d.id;
+          return `<div class="item-card">
+            <span class="lv-tag">Lv.${d.lv}</span>
+            <div class="item-art">${d.icon}</div>
+            <div class="item-title">${d.name}</div>
+            <div class="item-meta">${d.desc}<br/>Giá: <strong>${fmtNum(d.buy)}</strong> 🪙</div>
+            <button class="btn-green" data-buydog="${d.id}" ${active ? 'disabled' : ''}>${active ? '✅ Đang nuôi' : 'Nhận nuôi'}</button>
+          </div>`;
+        }).join('')}
+      </div>`;
+      content.querySelectorAll('[data-buydog]').forEach(b => b.addEventListener('click', () => {
+        const d = DOGS_CATALOG.find(x => x.id === b.dataset.buydog);
+        if (state.player.gold < d.buy) { showToast('Không đủ Vàng!'); return; }
+        state.player.gold -= d.buy;
+        state.farm.dogId = d.id;
+        AudioFX.play('bark'); showToast(`🐕 Đã đón ${d.name} về canh vườn!`); updateHUD(); saveState(); renderShopModal();
+      }));
+    } else if (tab === 'animals') {
+      content.innerHTML = `
+        <div style="margin-bottom:10px;font-size:12.5px;font-weight:700;color:#5c3a1e;">
+          🏡 Chuồng hiện có: <strong>${state.farm.animals.length} / 8</strong> vật nuôi
+        </div>
+        <div class="card-grid-4">
+          ${ANIMALS_CATALOG.map(a => `
+            <div class="item-card">
+              <span class="lv-tag">Lv.${a.lv}</span>
+              <div class="item-art">${a.icon}</div>
+              <div class="item-title">${a.name}</div>
+              <div class="item-meta">Sản phẩm: ${a.prodIcon} ${a.prodName} (${fmtNum(a.sell)}🪙)<br/>⏱ ${fmtTime(a.time)} · +${a.exp} EXP<br/>Giá: <strong>${fmtNum(a.buy)}</strong> 🪙</div>
+              <button class="btn-green" data-buyanimal="${a.id}" ${state.farm.animals.length >= 8 ? 'disabled' : ''}>Mua &amp; Thả chuồng</button>
+            </div>
+          `).join('')}
+        </div>`;
+      content.querySelectorAll('[data-buyanimal]').forEach(b => b.addEventListener('click', () => {
+        if (state.farm.animals.length >= 8) { showToast('Chuồng đã đầy (tối đa 8 con)!'); return; }
+        const a = ANIMALS_CATALOG.find(x => x.id === b.dataset.buyanimal);
+        if (state.player.gold < a.buy) { showToast('Không đủ Vàng!'); return; }
+        state.player.gold -= a.buy;
+        state.farm.animals.push({
+          uid: 'an_' + Date.now(), id: a.id,
+          x: 0.25 + Math.random() * 0.5, y: 0.25 + Math.random() * 0.5,
+          vx: (Math.random() > 0.5 ? 1 : -1) * 0.03, vy: 0.02,
+          progress: 0, sick: false, hungry: false
+        });
+        AudioFX.play('coin'); showToast(`Đã thả ${a.name} vào Trại Gia Súc!`); updateHUD(); saveState(); renderShopModal();
+      }));
+    } else if (tab === 'pond') {
+      content.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:10px;">
+          ${FISH_FEEDS.map(ff => `
+            <div style="background:#fff;border:1.5px solid #bae6fd;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;">
+              <div style="font-size:11.5px;color:#0369a1;font-weight:700;">${ff.name} · Giá ${ff.price}🪙 (Có ${state.inventory.items[ff.id] || 0})</div>
+              <div style="display:flex;gap:5px;">
+                <button class="btn-green" style="flex:1;padding:5px;" data-feedfish="${ff.id}">${ff.label}</button>
+                <button class="btn-amber" data-buyff="${ff.id}">Mua</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="font-size:12.5px;font-weight:800;color:#0369a1;margin-bottom:6px;">🐟 Cá đang nuôi trong hồ (${state.farm.pond.length}/6)</div>
+        <div class="pond-strip">
+          ${state.farm.pond.length === 0 ? '<div style="grid-column:1/-1;color:#64748b;font-size:12px;">Hồ đang trống, hãy chọn mua cá giống bên dưới!</div>' :
+            state.farm.pond.map((f, idx) => {
+              const cat = FISH_CATALOG.find(x => x.id === f.id);
+              const ready = f.progress >= cat.time;
+              return `<div class="pond-slot-card">
+                <div style="font-size:26px;">${cat.icon}</div>
+                <div style="font-weight:800;font-size:11.5px;">${cat.name}</div>
+                <div style="font-size:10.5px;color:${ready ? '#d97706' : '#0284c7'};font-weight:700;">${ready ? '✨ Đã lớn!' : fmtTime((cat.time - f.progress) / state.speed)}</div>
+                <button class="btn-amber" data-netfish="${idx}" ${ready ? '' : 'disabled'}>🎣 Vớt cá</button>
+              </div>`;
+            }).join('')
+          }
+        </div>
+        <div style="font-size:13px;font-weight:800;color:#1e3a8a;margin:10px 0 8px;">🐟 Cửa Hàng Cá Giống (14 loài cá gốc · Thu hoạch 1 lứa)</div>
+        <div class="card-grid-4">
+          ${FISH_CATALOG.map(c => `
+            <div class="item-card">
+              <span class="lv-tag">Lv.${c.lv}</span>
+              <div class="item-art">${c.icon}</div>
+              <div class="item-title">${c.name}</div>
+              <div class="item-meta">
+                ⏱ ${fmtTime(c.time)} · +${c.exp} EXP<br/>
+                Bán: <strong>${fmtNum(c.sell)}</strong>🪙 (Lãi +${fmtNum(c.sell - c.buy)})<br/>
+                Giá thả: <strong>${fmtNum(c.buy)}</strong> 🪙
+              </div>
+              <button class="btn-green" data-buyfish="${c.id}" ${state.farm.pond.length >= 6 || c.lv > state.player.level ? 'disabled' : ''}>🐟 Mua &amp; Thả hồ</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      content.querySelectorAll('[data-buyff]').forEach(b => b.addEventListener('click', () => {
+        const ff = FISH_FEEDS.find(x => x.id === b.dataset.buyff);
+        if (state.player.gold < ff.price) { showToast('Không đủ Vàng!'); return; }
+        state.player.gold -= ff.price;
+        state.inventory.items[ff.id] = (state.inventory.items[ff.id] || 0) + 1;
+        AudioFX.play('coin'); updateHUD(); saveState(); renderShopModal();
+      }));
+      content.querySelectorAll('[data-feedfish]').forEach(b => b.addEventListener('click', () => {
+        const ff = FISH_FEEDS.find(x => x.id === b.dataset.feedfish);
+        if ((state.inventory.items[ff.id] || 0) <= 0) { showToast('Hết thức ăn loại này, bấm Mua trước!'); return; }
+        state.inventory.items[ff.id]--;
+        state.farm.pond.forEach(f => {
+          const cat = FISH_CATALOG.find(x => x.id === f.id);
+          if (cat) f.progress = Math.min(cat.time, f.progress + ff.reduceSec);
+        });
+        AudioFX.play('water'); showToast(`Đã cho đàn cá ăn (${ff.label})!`); updateHUD(); saveState(); renderShopModal();
+      }));
+      content.querySelectorAll('[data-netfish]').forEach(b => b.addEventListener('click', () => {
+        const idx = +b.dataset.netfish;
+        const f = state.farm.pond[idx];
+        const cat = FISH_CATALOG.find(x => x.id === f.id);
+        state.farm.pond.splice(idx, 1);
+        state.inventory.fish[f.id] = (state.inventory.fish[f.id] || 0) + 1;
+        addExp(cat.exp); advanceQuest('w2', 1);
+        AudioFX.play('harvest'); showToast(`🎣 Đã vớt ${cat.name} vào Kho!`); updateHUD(); saveState(); renderShopModal();
+      }));
+      content.querySelectorAll('[data-buyfish]').forEach(b => b.addEventListener('click', () => {
+        if (state.farm.pond.length >= 6) { showToast('Hồ cá đã đầy (6/6)!'); return; }
+        const cat = FISH_CATALOG.find(x => x.id === b.dataset.buyfish);
+        if (state.player.gold < cat.buy) { showToast('Không đủ Vàng!'); return; }
+        state.player.gold -= cat.buy;
+        state.farm.pond.push({ uid: 'f_' + Date.now(), id: cat.id, progress: 0, x: 0.25 + Math.random() * 0.5, y: 0.25 + Math.random() * 0.55, dir: 1 });
+        AudioFX.play('water'); showToast(`🐟 Đã thả ${cat.name} xuống hồ!`); updateHUD(); saveState(); renderShopModal();
+      }));
+    }
+
+    document.getElementById('modalFooter').innerHTML = `
+      <span>🪙 Vàng hiện có: <strong style="color:#d97706;">${fmtNum(state.player.gold)}</strong></span>
+      <button class="btn-green" id="btnFooterClose">Đóng</button>
+    `;
+    document.getElementById('btnFooterClose').addEventListener('click', closeModal);
+  }
+
+  // ---------- BARN (KHO) MODAL ----------
+  function renderBarnModal() {
+    const tab = currentSubTab || 'crops';
+    document.getElementById('modalTitle').textContent = '🏚️ Kho Nông Sản & Vật Phẩm';
+    const tabs = [['crops', '🌾 Nông sản'], ['animals', '🥚 Chăn nuôi'], ['fish', '🐟 Cá thu hoạch']];
+    document.getElementById('modalTabs').innerHTML = tabs.map(([id, lb]) =>
+      `<button class="modal-tab ${tab === id ? 'active' : ''}" data-btab="${id}">${lb}</button>`
+    ).join('');
+    document.querySelectorAll('#modalTabs .modal-tab').forEach(b => b.addEventListener('click', () => {
+      currentSubTab = b.dataset.btab; AudioFX.play('click'); renderBarnModal();
+    }));
+
+    let entries = [];
+    if (tab === 'crops') {
+      entries = Object.entries(state.inventory.crops).filter(([, q]) => q > 0).map(([id, qty]) => {
+        const c = CROPS.find(x => x.id === id);
+        return { id, qty, name: c.name, icon: c.icon, unit: c.sell, bag: 'crops' };
+      });
+    } else if (tab === 'animals') {
+      entries = Object.entries(state.inventory.animalProducts).filter(([, q]) => q > 0).map(([id, qty]) => {
+        const c = ANIMALS_CATALOG.find(x => x.id === id);
+        return { id, qty, name: c.prodName, icon: c.prodIcon, unit: c.sell, bag: 'animalProducts' };
+      });
+    } else {
+      entries = Object.entries(state.inventory.fish).filter(([, q]) => q > 0).map(([id, qty]) => {
+        const c = FISH_CATALOG.find(x => x.id === id);
+        return { id, qty, name: c.name, icon: c.icon, unit: c.sell, bag: 'fish' };
+      });
+    }
+
+    const totalVal = entries.reduce((sum, e) => sum + e.qty * e.unit, 0);
+    const content = document.getElementById('modalContent');
+    if (entries.length === 0) {
+      content.innerHTML = `<div style="text-align:center;padding:36px;color:#785b42;font-weight:700;">Kho mục này hiện đang trống. Hãy thu hoạch thêm từ nông trại!</div>`;
+    } else {
+      content.innerHTML = `<div class="card-grid-4">
+        ${entries.map(e => `
+          <div class="item-card">
+            <div class="item-art">${e.icon}</div>
+            <div class="item-title">${e.name}</div>
+            <div class="item-meta">Số lượng: <strong>${fmtNum(e.qty)}</strong><br/>Đơn giá: ${fmtNum(e.unit)}🪙<br/>Tổng: <strong style="color:#d97706;">${fmtNum(e.qty * e.unit)}🪙</strong></div>
+            <button class="btn-green" data-sellone="${e.id}" data-bag="${e.bag}" data-val="${e.qty * e.unit}">💰 Bán hết</button>
+          </div>
+        `).join('')}
+      </div>`;
+      content.querySelectorAll('[data-sellone]').forEach(b => b.addEventListener('click', () => {
+        const val = +b.dataset.val;
+        state.inventory[b.dataset.bag][b.dataset.sellone] = 0;
+        state.player.gold += val;
+        advanceQuest('q6', 1);
+        advanceQuest('m1', val);
+        AudioFX.play('coin');
+        showToast(`💰 Đã bán thu về +${fmtNum(val)} Vàng!`);
+        updateHUD(); saveState(); renderBarnModal();
+      }));
+    }
+
+    document.getElementById('modalFooter').innerHTML = `
+      <span>Tổng giá trị mục này: <strong style="color:#d97706;">${fmtNum(totalVal)} 🪙</strong></span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-amber" id="btnSellAllTab" ${totalVal === 0 ? 'disabled' : ''}>💰 Bán tất cả (${fmtNum(totalVal)}🪙)</button>
+        <button class="btn-green" id="btnBarnClose">Đóng</button>
+      </div>
+    `;
+    document.getElementById('btnBarnClose').addEventListener('click', closeModal);
+    document.getElementById('btnSellAllTab').addEventListener('click', () => {
+      if (totalVal <= 0) return;
+      entries.forEach(e => { state.inventory[e.bag][e.id] = 0; });
+      state.player.gold += totalVal;
+      advanceQuest('q6', 1);
+      advanceQuest('m1', totalVal);
+      AudioFX.play('fanfare');
+      showToast(`💰 Bán sạch kho! Thu về +${fmtNum(totalVal)} Vàng!`);
+      updateHUD(); saveState(); renderBarnModal();
+    });
+  }
+
+  // ---------- QUESTS MODAL ----------
+  function renderQuestsModal() {
+    const tab = currentSubTab || 'daily';
+    const allQ = [...state.quests.daily, ...state.quests.weekly, ...state.quests.monthly, ...state.quests.events, ...state.quests.achievements];
+    const readyAll = allQ.filter(q => q.cur >= q.max && !q.claimed).length;
+    document.getElementById('modalTitle').textContent = `📋 Bảng Nhiệm Vụ Nông Trại (${readyAll} quà mới!)`;
+
+    const tabs = [
+      ['daily', '☀️ Hằng Ngày'], ['weekly', '📅 Hằng Tuần'], ['monthly', '🗓️ Hằng Tháng'],
+      ['events', '🎉 Sự Kiện'], ['achievements', '🏆 Thành Tựu']
+    ];
+    document.getElementById('modalTabs').innerHTML = tabs.map(([id, lb]) =>
+      `<button class="modal-tab ${tab === id ? 'active' : ''}" data-qtab="${id}">${lb}</button>`
+    ).join('');
+    document.querySelectorAll('#modalTabs .modal-tab').forEach(b => b.addEventListener('click', () => {
+      currentSubTab = b.dataset.qtab; AudioFX.play('click'); renderQuestsModal();
+    }));
+
+    const list = state.quests[tab] || [];
+    const doneDaily = state.quests.daily.filter(q => q.cur >= q.max).length;
+    const content = document.getElementById('modalContent');
+    content.innerHTML = `
+      ${tab === 'daily' ? `
+        <div class="quest-banner">
+          <div>
+            <div style="font-size:12px;opacity:0.9;">Đã hoàn thành <strong>${doneDaily} / ${state.quests.daily.length}</strong> nhiệm vụ (${Math.round(doneDaily / state.quests.daily.length * 100)}%)</div>
+            <div style="font-size:13px;font-weight:800;margin-top:3px;">🎁 Quà Rương Ngày: +55.000 🪙 · +18 💎 · +600 EXP · +5 Hạt hiếm</div>
+          </div>
+          <button class="btn-amber" id="btnClaimDailyChest" ${doneDaily < state.quests.daily.length || state.quests.dailyChestClaimed ? 'disabled' : ''}>
+            ${state.quests.dailyChestClaimed ? '✅ Đã mở' : '🎁 Mở rương'}
+          </button>
+        </div>
+      ` : ''}
+      <div class="quest-grid">
+        ${list.map(q => {
+          const pct = Math.min(100, Math.round((q.cur / q.max) * 100));
+          const canClaim = q.cur >= q.max && !q.claimed;
+          return `<div class="quest-card">
+            <div class="quest-top">
+              <div class="quest-icon">${q.icon}</div>
+              <div>
+                <div><span class="quest-cat">${q.cat}</span><strong>${q.title}</strong></div>
+                <div style="font-size:11.5px;color:#785b42;">${q.desc}</div>
+              </div>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${pct}%"></div>
+              <div class="progress-label">${fmtNum(q.cur)} / ${fmtNum(q.max)}</div>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;color:#92400e;">
+              🪙 +${fmtNum(q.gold)} ${q.exp ? `· ⭐ +${q.exp} EXP` : ''} ${q.fert ? `· ✨ +${q.fert} Phân` : ''}
+            </div>
+            <div class="quest-actions">
+              <button class="btn-outline" data-qtip="${q.id}">📖 Hướng dẫn</button>
+              <button class="btn-green" data-qclaim="${q.id}" ${canClaim ? '' : 'disabled'}>
+                ${q.claimed ? '✅ Đã nhận' : (canClaim ? '🎁 Nhận thưởng' : 'Đang làm')}
+              </button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+
+    const chestBtn = document.getElementById('btnClaimDailyChest');
+    if (chestBtn) {
+      chestBtn.addEventListener('click', () => {
+        state.quests.dailyChestClaimed = true;
+        state.player.gold += 55000;
+        state.player.diamonds += 18;
+        addExp(600);
+        state.inventory.seeds.daotien = (state.inventory.seeds.daotien || 0) + 5;
+        AudioFX.play('fanfare');
+        showToast('🎁 Mở Rương Ngày thành công! +55.000🪙 +18💎 +5 Hạt Đào Tiên!');
+        updateHUD(); saveState(); renderQuestsModal();
+      });
+    }
+    content.querySelectorAll('[data-qtip]').forEach(b => b.addEventListener('click', () => {
+      const q = list.find(x => x.id === b.dataset.qtip);
+      showToast('💡 ' + q.tip);
+    }));
+    content.querySelectorAll('[data-qclaim]').forEach(b => b.addEventListener('click', () => {
+      const q = list.find(x => x.id === b.dataset.qclaim);
+      if (!q || q.claimed || q.cur < q.max) return;
+      q.claimed = true;
+      state.player.gold += q.gold;
+      if (q.exp) addExp(q.exp);
+      if (q.fert) state.inventory.items.fert1 = (state.inventory.items.fert1 || 0) + q.fert;
+      AudioFX.play('fanfare');
+      showToast(`🎉 Nhận thưởng "${q.title}": +${fmtNum(q.gold)}🪙!`);
+      updateHUD(); saveState(); renderQuestsModal();
+    }));
+
+    document.getElementById('modalFooter').innerHTML = `
+      <span>☀️ Tự làm mới lúc 00:00 mỗi ngày (2026-11-28)</span>
+      <button class="btn-green" id="btnQClose">Đóng</button>
+    `;
+    document.getElementById('btnQClose').addEventListener('click', closeModal);
+  }
+
+  // ---------- GIFTS, WHEEL & LEVEL ROADMAP MODAL ----------
+  let wheelAngle = 0;
+  let wheelSpinning = false;
+  const WHEEL_PRIZES = [
+    { label: '5.000 🪙', color: '#f59e0b', apply: () => { state.player.gold += 5000; } },
+    { label: '5 💎', color: '#38bdf8', apply: () => { state.player.diamonds += 5; } },
+    { label: '2 Phân ✨', color: '#a855f7', apply: () => { state.inventory.items.fert2 = (state.inventory.items.fert2 || 0) + 2; } },
+    { label: '15.000 🪙', color: '#22c55e', apply: () => { state.player.gold += 15000; } },
+    { label: '5 Hạt Nho', color: '#ec4899', apply: () => { state.inventory.seeds.nhotim = (state.inventory.seeds.nhotim || 0) + 5; } },
+    { label: '12 💎', color: '#0284c7', apply: () => { state.player.diamonds += 12; } },
+    { label: '3 Hạt Đào', color: '#f43f5e', apply: () => { state.inventory.seeds.daotien = (state.inventory.seeds.daotien || 0) + 3; } },
+    { label: '50.000 🪙', color: '#eab308', apply: () => { state.player.gold += 50000; } }
+  ];
+
+  function renderGiftsModal() {
+    const tab = currentSubTab || 'checkin';
+    document.getElementById('modalTitle').textContent = '🎁 Trung Tâm Quà Tặng, Quay Số & Lộ Trình Cấp Độ';
+    const tabs = [['checkin', '📅 Điểm Danh 7 Ngày'], ['wheel', '🎡 Vòng Quay May Mắn'], ['roadmap', '⭐ Lộ Trình Cấp Độ']];
+    document.getElementById('modalTabs').innerHTML = tabs.map(([id, lb]) =>
+      `<button class="modal-tab ${tab === id ? 'active' : ''}" data-gtab="${id}">${lb}</button>`
+    ).join('');
+    document.querySelectorAll('#modalTabs .modal-tab').forEach(b => b.addEventListener('click', () => {
+      currentSubTab = b.dataset.gtab; AudioFX.play('click'); renderGiftsModal();
+    }));
+
+    const content = document.getElementById('modalContent');
+    if (tab === 'checkin') {
+      const days = [
+        { d: 1, icon: '🪙', reward: '5.000 Vàng', apply: () => { state.player.gold += 5000; } },
+        { d: 2, icon: '🌿', reward: '6 Cỏ + 3.000🪙', apply: () => { state.inventory.seeds.co = (state.inventory.seeds.co || 0) + 6; state.player.gold += 3000; } },
+        { d: 3, icon: '💎', reward: '8 Kim Cương', apply: () => { state.player.diamonds += 8; } },
+        { d: 4, icon: '✨', reward: '3 Phân vừa + 8k🪙', apply: () => { state.inventory.items.fert2 = (state.inventory.items.fert2 || 0) + 3; state.player.gold += 8000; } },
+        { d: 5, icon: '🌱', reward: '6 Hạt hiếm + 5💎', apply: () => { state.inventory.seeds.saurieng = (state.inventory.seeds.saurieng || 0) + 6; state.player.diamonds += 5; } },
+        { d: 6, icon: '🪙', reward: '25.000 Vàng', apply: () => { state.player.gold += 25000; } },
+        { d: 7, icon: '👑', reward: '50k🪙 + 20💎 + 10 Hạt', apply: () => { state.player.gold += 50000; state.player.diamonds += 20; state.inventory.seeds.daotien = (state.inventory.seeds.daotien || 0) + 10; } }
+      ];
+      content.innerHTML = `
+        <div class="checkin-grid">
+          ${days.map(x => {
+            const isPast = x.d < state.gifts.checkinDay || (x.d === state.gifts.checkinDay && state.gifts.checkedToday);
+            const isToday = x.d === state.gifts.checkinDay && !state.gifts.checkedToday;
+            return `<div class="day-card ${x.d === 7 ? 'day7' : ''} ${isPast ? 'claimed' : ''} ${isToday ? 'today' : ''}" data-day="${x.d}">
+              <span class="day-pill">Ngày ${x.d}</span>
+              <div style="font-size:32px;">${x.icon}</div>
+              <div style="font-weight:800;font-size:12px;">${x.reward}</div>
+              <div style="font-size:11px;color:${isPast ? '#16a34a' : (isToday ? '#d97706' : '#94a3b8')};font-weight:800;">
+                ${isPast ? '✅ Đã nhận' : (isToday ? '👉 Bấm nhận' : 'Chưa mở')}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div style="text-align:center;margin-top:14px;font-weight:700;color:#15803d;font-size:13px;">
+          ${state.gifts.checkedToday ? '✅ Hôm nay bạn đã điểm danh xong! Hẹn gặp lại ngày mai nhé!' : '✨ Bấm vào ô hôm nay để nhận quà điểm danh!'}
+        </div>
+      `;
+      content.querySelectorAll('[data-day]').forEach(el => el.addEventListener('click', () => {
+        const d = +el.dataset.day;
+        if (d !== state.gifts.checkinDay || state.gifts.checkedToday) return;
+        const item = days.find(x => x.d === d);
+        item.apply();
+        state.gifts.checkedToday = true;
+        AudioFX.play('fanfare');
+        showToast(`🎁 Điểm danh Ngày ${d} thành công: ${item.reward}!`);
+        updateHUD(); saveState(); renderGiftsModal();
+      }));
+    } else if (tab === 'wheel') {
+      content.innerHTML = `
+        <div class="wheel-layout">
+          <div class="wheel-wrap">
+            <div class="wheel-pointer"></div>
+            <canvas id="wheelCanvas" width="280" height="280"></canvas>
+          </div>
+          <div style="max-width:280px;display:flex;flex-direction:column;gap:10px;">
+            <h3 style="margin:0;color:#78350f;">🎡 Vòng Quay May Mắn</h3>
+            <p style="margin:0;font-size:12.5px;color:#5c3a1e;">Quay trúng Vàng khủng, Kim cương, Phân bón cao cấp và Hạt giống Đất Đỏ hiếm!</p>
+            <div style="font-weight:800;color:#0284c7;">Lượt miễn phí còn lại: ${state.gifts.freeSpins}</div>
+            <button class="btn-green" id="btnSpinWheel" style="padding:10px 16px;font-size:14px;">
+              ${state.gifts.freeSpins > 0 ? '🎯 Quay Miễn Phí!' : '💎 Quay bằng 5 Kim Cương'}
+            </button>
+          </div>
+        </div>
+      `;
+      drawWheel();
+      document.getElementById('btnSpinWheel').addEventListener('click', spinWheel);
+    } else if (tab === 'roadmap') {
+      const milestones = [];
+      for (let lv = 5; lv <= 55; lv += 5) {
+        milestones.push({ lv, gold: lv * 1000, dia: Math.ceil(lv / 5) * 2 });
+      }
+      content.innerHTML = `<div class="card-grid-4">
+        ${milestones.map(m => {
+          const claimed = state.gifts.claimedLevels.includes(m.lv);
+          const reached = state.player.level >= m.lv;
+          return `<div class="item-card">
+            <span class="lv-tag">Lv.${m.lv}</span>
+            <div class="item-art">${claimed ? '✅' : '🎁'}</div>
+            <div class="item-title">Mốc Cấp ${m.lv}</div>
+            <div class="item-meta">+${fmtNum(m.gold)} 🪙<br/>+${m.dia} 💎 Kim cương</div>
+            <button class="btn-green" data-claimlv="${m.lv}" ${!reached || claimed ? 'disabled' : ''}>
+              ${claimed ? 'Đã nhận' : (reached ? 'Nhận quà' : 'Chưa đạt')}
+            </button>
+          </div>`;
+        }).join('')}
+      </div>`;
+      content.querySelectorAll('[data-claimlv]').forEach(b => b.addEventListener('click', () => {
+        const lv = +b.dataset.claimlv;
+        if (state.gifts.claimedLevels.includes(lv) || state.player.level < lv) return;
+        state.gifts.claimedLevels.push(lv);
+        state.player.gold += lv * 1000;
+        state.player.diamonds += Math.ceil(lv / 5) * 2;
+        AudioFX.play('fanfare');
+        showToast(`🎉 Đã nhận quà Mốc Cấp ${lv}!`);
+        updateHUD(); saveState(); renderGiftsModal();
+      }));
+    }
+
+    document.getElementById('modalFooter').innerHTML = `
+      <span>Chuỗi điểm danh hiện tại: <strong>${state.gifts.checkinDay}/7 ngày</strong></span>
+      <button class="btn-green" id="btnGClose">Đóng</button>
+    `;
+    document.getElementById('btnGClose').addEventListener('click', closeModal);
+  }
+
+  function drawWheel() {
+    const wc = document.getElementById('wheelCanvas');
+    if (!wc) return;
+    const wctx = wc.getContext('2d');
+    const r = 134, cx = 140, cy = 140;
+    const n = WHEEL_PRIZES.length;
+    const step = (Math.PI * 2) / n;
+    wctx.clearRect(0, 0, 280, 280);
+    wctx.save();
+    wctx.translate(cx, cy);
+    wctx.rotate(wheelAngle);
+    for (let i = 0; i < n; i++) {
+      wctx.beginPath();
+      wctx.moveTo(0, 0);
+      wctx.arc(0, 0, r, i * step, (i + 1) * step);
+      wctx.closePath();
+      wctx.fillStyle = WHEEL_PRIZES[i].color;
+      wctx.fill();
+      wctx.strokeStyle = '#fff';
+      wctx.lineWidth = 2.5;
+      wctx.stroke();
+
+      wctx.save();
+      wctx.rotate(i * step + step / 2);
+      wctx.fillStyle = '#fff';
+      wctx.font = 'bold 13px sans-serif';
+      wctx.textAlign = 'right';
+      wctx.fillText(WHEEL_PRIZES[i].label, r - 14, 5);
+      wctx.restore();
+    }
+    wctx.beginPath(); wctx.arc(0, 0, 22, 0, Math.PI * 2); wctx.fillStyle = '#fff'; wctx.fill();
+    wctx.fillStyle = '#d97706'; wctx.font = 'bold 14px sans-serif'; wctx.textAlign = 'center';
+    wctx.fillText('QUAY', 0, 5);
+    wctx.restore();
+  }
+
+  function spinWheel() {
+    if (wheelSpinning) return;
+    if (state.gifts.freeSpins > 0) state.gifts.freeSpins--;
+    else if (state.player.diamonds >= 5) state.player.diamonds -= 5;
+    else { showToast('Không đủ Kim cương để quay!'); return; }
+
+    wheelSpinning = true;
+    const start = wheelAngle;
+    const extra = Math.PI * 8 + Math.random() * Math.PI * 2;
+    const dur = 3200;
+    const t0 = performance.now();
+    AudioFX.play('click');
+
+    function anim(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      wheelAngle = start + extra * ease;
+      drawWheel();
+      if (p < 1) requestAnimationFrame(anim);
+      else {
+        wheelSpinning = false;
+        const n = WHEEL_PRIZES.length;
+        const step = (Math.PI * 2) / n;
+        const norm = ((-Math.PI / 2 - wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        const idx = Math.floor(norm / step) % n;
+        const prize = WHEEL_PRIZES[idx];
+        prize.apply();
+        AudioFX.play('fanfare');
+        showToast(`🎉 Chúc mừng! Bạn quay trúng ${prize.label}!`);
+        updateHUD(); saveState(); renderGiftsModal();
+      }
+    }
+    requestAnimationFrame(anim);
+  }
+
+  // ==================== EVENT BINDINGS ====================
+  document.getElementById('btnSound').addEventListener('click', e => {
+    AudioFX.enabled = !AudioFX.enabled;
+    e.currentTarget.textContent = AudioFX.enabled ? '🔊' : '🔇';
+    if (AudioFX.enabled) AudioFX.play('click');
+  });
+
+  document.querySelectorAll('#speedGroup .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.speed = +btn.dataset.speed;
+      document.querySelectorAll('#speedGroup .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      AudioFX.play('click');
+      showToast(`⚡ Tốc độ nông trại: ${state.speed}x`);
+    });
+  });
+
+  document.getElementById('btnZoomOut').addEventListener('click', () => { cam.zoom = Math.max(0.75, cam.zoom - 0.1); });
+  document.getElementById('btnZoomIn').addEventListener('click', () => { cam.zoom = Math.min(1.5, cam.zoom + 0.1); });
+  document.getElementById('btnZoomReset').addEventListener('click', () => { cam.zoom = 1; cam.panX = 0; cam.panY = 0; });
+
+  document.getElementById('btnQuickTime').addEventListener('click', () => {
+    const order = ['day', 'sunset', 'night', 'dawn'];
+    const cur = getEffectiveTimeMode();
+    state.theme.timeMode = order[(order.indexOf(cur) + 1) % order.length];
+    AudioFX.play('click'); updateHUD(); saveState();
+  });
+  document.getElementById('btnQuickSeason').addEventListener('click', () => {
+    const order = ['spring', 'summer', 'autumn', 'winter'];
+    state.theme.season = order[(order.indexOf(state.theme.season) + 1) % order.length];
+    AudioFX.play('click'); updateHUD(); saveState();
+  });
+
+  document.getElementById('btnAdmin').addEventListener('click', () => openStudio(!document.getElementById('studioDrawer').classList.contains('open')));
+  document.getElementById('btnDecor').addEventListener('click', () => openStudio(true));
+  document.getElementById('btnCloseStudio').addEventListener('click', () => openStudio(false));
+  document.getElementById('btnStudioPreview').addEventListener('click', () => {
+    studioPreview = !studioPreview;
+    AudioFX.play('click');
+    showToast(studioPreview ? '👁 Đã bật khung kéo thả vật thể trên bản đồ!' : 'Đã tắt khung kéo thả.');
+  });
+  document.querySelectorAll('#studioTabs .studio-tab').forEach(b => b.addEventListener('click', () => {
+    activeStudioTab = b.dataset.stab; AudioFX.play('click'); renderStudioTab();
+  }));
+  document.getElementById('btnSaveTheme').addEventListener('click', () => { saveState(); AudioFX.play('coin'); showToast('💾 Đã lưu cài đặt Theme & Nông Trại!'); });
+  document.getElementById('btnExportTheme').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state.theme, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'nong_trai_theme.json';
+    a.click();
+    showToast('⬇ Đã xuất tệp nong_trai_theme.json!');
+  });
+  document.getElementById('btnImportTheme').addEventListener('click', () => document.getElementById('themeFileInput').click());
+  document.getElementById('themeFileInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        state.theme = Object.assign(createDefaultState().theme, parsed);
+        renderStudioTab(); updateHUD(); saveState();
+        showToast('⬆ Đã nạp Theme thành công!');
+      } catch (err) { showToast('Tệp JSON Theme không hợp lệ!'); }
+    };
+    reader.readAsText(file);
+  });
+  document.getElementById('btnResetTheme').addEventListener('click', () => {
+    state.theme = createDefaultState().theme;
+    renderStudioTab(); updateHUD(); saveState();
+    showToast('↺ Đã khôi phục Theme mặc định!');
+  });
+
+  // Top-right nav buttons
+  document.getElementById('btnShop').addEventListener('click', () => { AudioFX.play('click'); openModal('shop', 'seeds'); });
+  document.getElementById('pondPill').addEventListener('click', () => { AudioFX.play('click'); openModal('shop', 'pond'); });
+  document.getElementById('btnBarn').addEventListener('click', () => { AudioFX.play('click'); openModal('barn', 'crops'); });
+  document.getElementById('btnQuests').addEventListener('click', () => { AudioFX.play('click'); openModal('quests', 'daily'); });
+  document.getElementById('btnGifts').addEventListener('click', () => { AudioFX.play('click'); openModal('gifts', 'checkin'); });
+  document.getElementById('btnNeighbors').addEventListener('click', () => { AudioFX.play('click'); openNeighbors(!document.getElementById('neighborsDrawer').classList.contains('open')); });
+  document.getElementById('btnCloseNeighbors').addEventListener('click', () => openNeighbors(false));
+  document.getElementById('nbTabList').addEventListener('click', () => { nbTab = 'list'; renderNeighborsDrawer(); });
+  document.getElementById('nbTabLog').addEventListener('click', () => { nbTab = 'log'; renderNeighborsDrawer(); });
+
+  // Visiting neighbor controls
+  function returnHome() {
+    state.visitingId = null;
+    AudioFX.play('click');
+    renderNeighborsDrawer();
+    updateHUD();
+    showToast('🏡 Đã quay về nông trại của bạn!');
+  }
+  document.getElementById('btnGoHome').addEventListener('click', returnHome);
+  document.getElementById('btnReturnHomeFromDrawer').addEventListener('click', returnHome);
+  document.getElementById('btnPrevNeighbor').addEventListener('click', () => {
+    const idx = state.neighbors.findIndex(n => n.id === state.visitingId);
+    const next = (idx - 1 + state.neighbors.length) % state.neighbors.length;
+    state.visitingId = state.neighbors[next].id;
+    AudioFX.play('click'); renderNeighborsDrawer(); updateHUD();
+  });
+  document.getElementById('btnNextNeighbor').addEventListener('click', () => {
+    const idx = state.neighbors.findIndex(n => n.id === state.visitingId);
+    const next = (idx + 1) % state.neighbors.length;
+    state.visitingId = state.neighbors[next].id;
+    AudioFX.play('click'); renderNeighborsDrawer(); updateHUD();
+  });
+
+  document.getElementById('btnOpenShopFromSeed').addEventListener('click', () => { toggleSeedPopover(false); openModal('shop', 'seeds'); });
+  document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+  document.getElementById('modalBackdrop').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  // Boot
+  window.onload = () => {
+    resize();
+    updateHUD();
+    if (rafId) cancelAnimationFrame(rafId);
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>
